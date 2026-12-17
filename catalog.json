@@ -12,7 +12,7 @@
       "id": "wuerfel",
       "name": "Würfel",
       "description": "Würfeln mit 1–5 Würfeln: W6, W8, W10 oder W12.",
-      "version": "1.2.5",
+      "version": "1.2.6",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Wuerfel/main/wuerfel-app.zip",
       "icon": "🎲"
     }
