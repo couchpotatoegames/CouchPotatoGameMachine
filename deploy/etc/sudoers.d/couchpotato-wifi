@@ -1,0 +1,5 @@
+﻿pi ALL=(root) NOPASSWD: /usr/local/sbin/couchpotato-wifi.sh auto
+pi ALL=(root) NOPASSWD: /usr/local/sbin/couchpotato-wifi.sh apply
+pi ALL=(root) NOPASSWD: /usr/local/sbin/couchpotato-wifi.sh ap
+pi ALL=(root) NOPASSWD: /usr/local/sbin/couchpotato-wifi.sh status
+pi ALL=(root) NOPASSWD: /usr/local/sbin/couchpotato-wifi.sh scan

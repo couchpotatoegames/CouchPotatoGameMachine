@@ -1,0 +1,16 @@
+﻿[Unit]
+Description=CouchPotatoGameMachine server
+After=network.target NetworkManager.service
+Wants=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/couchpotato/platform/server
+ExecStart=/usr/bin/python3 /home/pi/couchpotato/platform/server/server.py --host :: --port 8000 --data-dir /var/lib/couchpotato --ui-dir /home/pi/couchpotato/platform/ui
+Restart=always
+RestartSec=2
+Environment=COUCHPOTATO_PORT=8000
+
+[Install]
+WantedBy=multi-user.target

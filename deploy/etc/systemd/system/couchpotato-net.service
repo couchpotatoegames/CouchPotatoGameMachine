@@ -1,0 +1,13 @@
+﻿[Unit]
+Description=CouchPotato network rules (port 80 redirect / captive)
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/couchpotato-net.sh
+RemainAfterExit=yes
+TimeoutStartSec=20
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,508 @@
+﻿<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CouchPotatoGameMachine</title>
+  <style>
+    :root{--bg:#fff7ef;--card:#fff;--ink:#2b2b2b;--muted:#6a6258;--line:#ecdccc;--accent:#ff8a3d;--ok:#1f9d55;--err:#d64545;--potato:#d9a86a;--potato-dark:#b07a45;--couch:#7f9ec9;--couch-dark:#5f7fae}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#fff7ef,#fff);color:var(--ink)}
+    .wrap{max-width:980px;margin:0 auto;padding:14px 16px 24px}
+    .hero{padding:18px 12px 10px;text-align:center}
+    .logo{width:min(220px,72vw);height:auto;display:block;margin:0 auto 8px}
+    .wordmark{margin:0;font-size:clamp(1.5rem,5.8vw,2.2rem);line-height:1.05;letter-spacing:.01em;overflow-wrap:anywhere}
+    .wordmark .couch{color:#7a93be}.wordmark .potato{color:#d07a3a}
+    .tagline{margin:8px 0 6px;color:var(--muted);font-size:1rem}
+    .version-line{margin:0;color:#8a7a68;font-size:.92rem}
+    .version-btn{background:none;border:0;padding:6px 8px;margin:0;font:inherit;color:inherit;cursor:pointer;border-radius:8px;text-decoration:underline;text-decoration-color:#d8c8b8;text-underline-offset:3px;min-height:44px}
+    .version-btn:hover{color:#6a5642;background:#fff6ee}
+    .version-btn:focus-visible,.plus-btn:focus-visible,.tile:focus-visible,.btn:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ffd2b0;outline-offset:2px}
+
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 2px 12px}
+    .section-head h2{margin:0;font-size:1.2rem}
+    .plus-btn{width:46px;height:46px;border-radius:14px;border:0;background:var(--accent);color:#fff;font-size:1.8rem;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(255,138,61,.28);flex:0 0 auto}
+    .plus-btn:hover{transform:translateY(-1px);filter:brightness(.98)}
+    .plus-btn[aria-expanded="true"]{background:#e86f1d}
+
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px;box-shadow:0 6px 20px rgba(0,0,0,.04)}
+    .install-panel{display:none}.install-panel.open{display:block}
+    .install-panel h3{margin:0 0 4px;font-size:1rem}
+    .install-panel p{margin:4px 0 0}
+    .catalog-block{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #f0e4d7}
+    .catalog-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+    .catalog-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #efe3d6;border-radius:12px;background:#fffaf6}
+    .catalog-item .cname{font-weight:800;color:#3a2c20}
+    .catalog-item .cmeta{font-size:.84rem;color:#7a6e62;margin-top:2px}
+    .catalog-item .cdesc{font-size:.86rem;color:#6a6258;margin-top:4px}
+    .catalog-item .cactions{flex:0 0 auto}
+    .catalog-empty{padding:10px 0;color:var(--muted);font-size:.92rem}
+    .install-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .install-box{min-width:0}
+    .install-box + .install-box{border-left:1px solid #f0e4d7;padding-left:14px}
+    label{display:block;font-weight:600;margin:10px 0 6px;font-size:.92rem}
+    input[type=text],input[type=url],input[type=file]{width:100%;padding:11px 12px;border:1px solid #d8cfc4;border-radius:10px;font:inherit;background:#fff;min-height:44px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+    .btn,button.action{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;text-decoration:none;display:inline-block;min-height:44px}
+    button.secondary,.btn.secondary{background:#f2e7db;color:#4a3a2c}
+    button.danger{background:#fbe9e9;color:#a42323}
+    button:disabled{opacity:.6;cursor:wait}
+    .muted{color:var(--muted)} .small{font-size:.92rem}
+    .msg{margin-top:10px;font-size:.92rem;min-height:1.2em}
+    .ok{color:var(--ok);font-weight:700}.err{color:var(--err);font-weight:700}
+    code{background:#f7efe6;padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+
+    .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+    .tile{appearance:none;width:100%;text-align:left;border:1px solid #efdcc8;border-radius:18px;padding:16px 14px;background:linear-gradient(180deg,#fffaf4,#fff);box-shadow:0 6px 18px rgba(90,50,20,.05);cursor:pointer;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;transition:transform .12s, box-shadow .12s, border-color .12s;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+    .tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(90,50,20,.09);border-color:#efc59a}
+    .tile:active{transform:translateY(0)}
+    .tile .icon{font-size:2rem;line-height:1}
+    .tile .name{font-size:1.08rem;font-weight:800;color:#3a2c20;line-height:1.2;overflow-wrap:anywhere}
+    .tile .ver{font-size:.84rem;color:#8a7663;margin-top:4px}
+    .tile .desc{font-size:.84rem;color:#75695d;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+    .tile .hint{font-size:.74rem;color:#aa9a8a;margin-top:auto}
+    .empty{grid-column:1/-1;padding:22px 16px;border:1px dashed #ead8c5;border-radius:16px;background:#fffaf6;color:var(--muted);text-align:center}
+
+    .sheet-backdrop{display:none;position:fixed;inset:0;background:rgba(43,34,24,.28);padding:18px;z-index:50;align-items:flex-end;justify-content:center}
+    .sheet-backdrop.open{display:flex}
+    .sheet{width:min(560px,100%);background:#fff;border:1px solid #ecdccc;border-radius:20px;box-shadow:0 18px 40px rgba(0,0,0,.18);padding:16px;max-height:calc(100vh - 36px);overflow:auto}
+    .sheet h3{margin:0 0 4px;font-size:1.2rem}
+    .sheet .sheet-sub{margin:0 0 12px;color:var(--muted);font-size:.92rem}
+    .sheet .meta{font-size:.9rem;color:#5f554b;line-height:1.5;margin:10px 0}
+    .sheet .meta div{margin:4px 0}
+    .sheet .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .sheet-close{background:#f2e7db;color:#4a3a2c}
+    .info-block{background:#faf6f1;border:1px solid #efe3d6;border-radius:12px;padding:10px 12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+
+    @media (max-width:700px){
+      .install-grid{grid-template-columns:1fr}
+      .install-box + .install-box{border-left:0;padding-left:0;border-top:1px solid #f0e4d7;padding-top:12px}
+      .catalog-item{flex-direction:column;align-items:flex-start}
+      .catalog-item .cactions{width:100%}
+      .catalog-item .cactions button{width:100%}
+    }
+    @media (max-width:520px){
+      .wrap{padding:10px 12px 20px}
+      .panel{padding:12px}
+      .section-head h2{font-size:1.1rem}
+      .apps{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .tile{min-height:124px;padding:14px 12px}
+      .tile .name{font-size:1rem}
+    }
+    @media (max-width:360px){
+      .apps{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <svg class="logo" viewBox="0 0 260 170" role="img" aria-label="CouchPotato Logo: eine Kartoffel sitzt auf dem Sofa">
+        <defs>
+          <linearGradient id="potatoG" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#e7bf86"/>
+            <stop offset="100%" stop-color="#c98f58"/>
+          </linearGradient>
+          <linearGradient id="couchG" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#95b2da"/>
+            <stop offset="100%" stop-color="#6f8fbe"/>
+          </linearGradient>
+        </defs>
+        <!-- couch -->
+        <rect x="28" y="78" rx="18" ry="18" width="204" height="58" fill="url(#couchG)"/>
+        <rect x="48" y="52" rx="16" ry="16" width="164" height="54" fill="#8aa7d3"/>
+        <rect x="18" y="88" rx="16" ry="16" width="34" height="52" fill="#7a99c8"/>
+        <rect x="208" y="88" rx="16" ry="16" width="34" height="52" fill="#7a99c8"/>
+        <rect x="70" y="102" rx="10" ry="10" width="120" height="26" fill="#9bb6de" opacity=".75"/>
+        <rect x="44" y="132" rx="5" ry="5" width="18" height="18" fill="#8a6a4f"/>
+        <rect x="198" y="132" rx="5" ry="5" width="18" height="18" fill="#8a6a4f"/>
+        <!-- potato -->
+        <ellipse cx="130" cy="68" rx="44" ry="52" fill="url(#potatoG)" stroke="#b07a45" stroke-width="2.5"/>
+        <ellipse cx="112" cy="42" rx="5" ry="3.5" fill="#d8b07a" opacity=".8"/>
+        <ellipse cx="152" cy="78" rx="4.5" ry="3" fill="#d8b07a" opacity=".75"/>
+        <ellipse cx="118" cy="88" rx="3.5" ry="2.5" fill="#d8b07a" opacity=".7"/>
+        <!-- face -->
+        <circle cx="118" cy="62" r="3.8" fill="#4a3728"/>
+        <circle cx="145" cy="62" r="3.8" fill="#4a3728"/>
+        <circle cx="119.5" cy="60.5" r="1.2" fill="#fff"/>
+        <circle cx="146.5" cy="60.5" r="1.2" fill="#fff"/>
+        <path d="M121 76 Q131 84 141 76" fill="none" stroke="#6a4a34" stroke-width="2.6" stroke-linecap="round"/>
+        <ellipse cx="110" cy="72" rx="5" ry="3" fill="#f2a8a0" opacity=".55"/>
+        <ellipse cx="152" cy="72" rx="5" ry="3" fill="#f2a8a0" opacity=".55"/>
+        <!-- little arms resting on couch -->
+        <path d="M92 78 C78 84, 72 94, 78 102" fill="none" stroke="#b07a45" stroke-width="4" stroke-linecap="round"/>
+        <path d="M168 78 C182 84, 188 94, 182 102" fill="none" stroke="#b07a45" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <h1 class="wordmark"><span class="couch">Couch</span><span class="potato">Potato</span></h1>
+      <p class="tagline">Die kleine Konsole für Couchpotatoes</p>
+      <p class="version-line"><button type="button" class="version-btn" id="versionBtn" aria-haspopup="dialog">Version: <span id="versionText">…</span></button></p>
+    </header>
+
+    <div class="section-head">
+      <h2>Meine CPGM-Spiele</h2>
+      <button type="button" class="plus-btn" id="addBtn" aria-expanded="false" aria-controls="installPanel" aria-label="Neues Spiel installieren" title="Neues Spiel installieren">+</button>
+    </div>
+
+    <div class="panel install-panel" id="installPanel" aria-hidden="true">
+      <div class="catalog-block">
+        <h3>Verfügbare Spiele</h3>
+        <p class="muted small">Auswahl vom Host installieren.</p>
+        <div id="catalog" class="catalog-list"><div class="muted small">Katalog wird geladen…</div></div>
+        <div id="catalogMsg" class="msg"></div>
+      </div>
+      <div class="install-grid">
+        <div class="install-box">
+          <h3>App installieren (ZIP)</h3>
+          <p class="muted small">ZIP-Paket vom Gerät hochladen.</p>
+          <form id="uploadForm">
+            <label for="zipfile">ZIP-Datei</label>
+            <input id="zipfile" name="file" type="file" accept=".zip,application/zip">
+            <div class="row">
+              <button type="submit" class="action">ZIP installieren</button>
+            </div>
+          </form>
+          <div id="uploadMsg" class="msg"></div>
+        </div>
+        <div class="install-box">
+          <h3>App per URL installieren</h3>
+          <p class="muted small">Direkte URL zu einem ZIP-Paket.</p>
+          <label for="url">ZIP-URL</label>
+          <input id="url" type="url" placeholder="https://.../spiel-app.zip">
+          <div class="row">
+            <button id="urlBtn" type="button" class="action">Von URL installieren</button>
+          </div>
+          <div id="urlMsg" class="msg"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="apps" class="apps" aria-live="polite"><div class="empty">Lade Spiele…</div></div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <h3 id="sheetTitle"></h3>
+      <p class="sheet-sub" id="sheetSub"></p>
+      <div id="sheetBody"></div>
+      <div class="actions" id="sheetActions"></div>
+    </div>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function api(url, opts){
+  const r = await fetch(url, Object.assign({cache:'no-store'}, opts||{}));
+  const txt = await r.text();
+  let data; try { data = JSON.parse(txt); } catch(e){ data = {ok:false,error:'Ungültige Antwort',raw:txt}; }
+  if(!r.ok && data && !data.error) data.error = 'HTTP '+r.status;
+  return data;
+}
+
+let platformInfo = {version:'…', update_url:''};
+let appsCache = [];
+
+function setVersion(v){ $('versionText').textContent = v || 'unbekannt'; }
+
+async function loadPlatform(){
+  try{
+    const st = await api('/api/status');
+    platformInfo.version = st.version || 'unbekannt';
+    platformInfo.update_url = st.update_url || '';
+    setVersion(platformInfo.version);
+  }catch(e){
+    setVersion('unbekannt');
+  }
+}
+
+function openSheet(title, sub, bodyHtml, actionsHtml){
+  $('sheetTitle').textContent = title;
+  $('sheetSub').textContent = sub || '';
+  $('sheetSub').style.display = sub ? '' : 'none';
+  $('sheetBody').innerHTML = bodyHtml || '';
+  $('sheetActions').innerHTML = actionsHtml || '<button type="button" class="action secondary sheet-close" id="sheetCloseBtn">Schließen</button>';
+  $('sheetBackdrop').classList.add('open');
+  $('sheetBackdrop').setAttribute('aria-hidden','false');
+  const close = $('sheetCloseBtn') || $('sheetBackdrop').querySelector('[data-close]');
+  if(close) close.focus();
+}
+function closeSheet(){
+  $('sheetBackdrop').classList.remove('open');
+  $('sheetBackdrop').setAttribute('aria-hidden','true');
+}
+$('sheetBackdrop').addEventListener('click', (e)=>{ if(e.target === $('sheetBackdrop')) closeSheet(); });
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeSheet(); });
+
+function showVersionInfo(){
+  const url = platformInfo.update_url || '';
+  const body = `
+    <div class="meta">
+      <div><b>Installierte Version:</b> ${esc(platformInfo.version || 'unbekannt')}</div>
+      <div><b>Update-URL:</b> ${url ? `<code>${esc(url)}</code>` : '<span class="muted">nicht konfiguriert</span>'}</div>
+    </div>
+    <div class="info-block">Update prüfen: Vergleiche die installierte Version mit dem neuesten Release. Zum Installieren ein Plattform-ZIP hochladen (kein automatisches Update).</div>
+    <label for="platformZip">Plattform-ZIP</label>
+    <input id="platformZip" type="file" accept=".zip,application/zip">
+    <div id="platformMsg" class="msg"></div>`;
+  const actions = `
+    <button type="button" class="action" id="platformUpdateBtn">Plattform-Update einspielen</button>
+    <button type="button" class="action secondary" data-close="1" id="sheetCloseBtn">Schließen</button>`;
+  openSheet('Plattform-Version', 'CouchPotatoGameMachine', body, actions);
+  $('sheetCloseBtn').addEventListener('click', closeSheet);
+  $('platformUpdateBtn').addEventListener('click', doPlatformUpdate);
+}
+
+async function doPlatformUpdate(){
+  const f = $('platformZip').files[0];
+  const msg = $('platformMsg');
+  const btn = $('platformUpdateBtn');
+  if(!f){ msg.innerHTML = '<span class="err">Bitte zuerst eine Plattform-ZIP auswählen.</span>'; return; }
+  if(!confirm('Plattform-Update jetzt einspielen? Die Konsole startet danach neu.')) return;
+  btn.disabled = true;
+  msg.textContent = 'Update wird hochgeladen…';
+  try{
+    const r = await fetch('/api/platform/update/apply', {method:'POST', body:f, headers:{'Content-Type':'application/octet-stream'}, cache:'no-store'});
+    const txt = await r.text();
+    let res; try{ res = JSON.parse(txt); } catch(e){ res = {ok:false,error:'Ungültige Antwort'}; }
+    if(!r.ok && !res.error) res.error = 'HTTP '+r.status;
+    if(res.ok){
+      msg.innerHTML = '<span class="ok">Update installiert.</span> Die Konsole startet neu…';
+      setTimeout(()=>location.reload(), 2500);
+    } else {
+      msg.innerHTML = '<span class="err">Fehler:</span> ' + esc(res.error||'Unbekannter Fehler');
+      btn.disabled = false;
+    }
+  }catch(e){
+    msg.innerHTML = '<span class="err">Fehler:</span> ' + esc(String(e));
+    btn.disabled = false;
+  }
+}
+
+function appTile(app){
+  const icon = app.icon ? esc(app.icon) : '🎮';
+  const desc = app.description ? `<div class="desc">${esc(app.description)}</div>` : `<div class="desc muted">Bereit zum Spielen.</div>`;
+  return `<button type="button" class="tile" data-app-id="${esc(app.id)}" aria-label="${esc(app.name||app.id)} starten" aria-haspopup="dialog">
+    <div>
+      <div class="icon">${icon}</div>
+      <div class="name">${esc(app.name || app.id)}</div>
+      <div class="ver">Version ${esc(app.version || '?')}</div>
+    </div>
+    ${desc}
+    <div class="hint">Tippen: starten · Halten: Info</div>
+  </button>`;
+}
+
+let catalogCache = [];
+
+function renderCatalog(){
+  const el = $('catalog');
+  if(!catalogCache.length){
+    el.innerHTML = '<div class="catalog-empty">Keine Spiele im Katalog gefunden.</div>';
+    return;
+  }
+  const installed = new Map(appsCache.map(a => [String(a.id||'').toLowerCase(), a]));
+  el.innerHTML = catalogCache.map(item => {
+    const id = String(item.id||'').toLowerCase();
+    const inst = installed.get(id);
+    const meta = [item.version ? ('Version ' + item.version) : '', inst ? ('installiert: ' + (inst.version||'?')) : ''].filter(Boolean).join(' · ');
+    const btnLabel = inst ? 'Neu installieren' : 'Installieren';
+    const icon = item.icon ? esc(item.icon) + ' ' : '';
+    return `<div class="catalog-item">
+      <div style="min-width:0">
+        <div class="cname">${icon}${esc(item.name || item.id || 'App')}</div>
+        ${meta ? `<div class="cmeta">${esc(meta)}</div>` : ''}
+        ${item.description ? `<div class="cdesc">${esc(item.description)}</div>` : ''}
+      </div>
+      <div class="cactions">
+        <button type="button" class="action" data-catalog-install="${esc(id)}">${btnLabel}</button>
+      </div>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-catalog-install]').forEach(btn => btn.addEventListener('click', onCatalogInstall));
+}
+
+async function loadCatalog(){
+  try{
+    const data = await api('/api/catalog');
+    catalogCache = (data && data.apps) ? data.apps : [];
+    renderCatalog();
+    if(data && data.warning){
+      $('catalogMsg').innerHTML = '<span class="muted">' + esc(data.warning) + '</span>';
+    }
+  }catch(e){
+    catalogCache = [];
+    $('catalog').innerHTML = '<div class="catalog-empty"><span class="err">Katalog konnte nicht geladen werden.</span></div>';
+  }
+}
+
+async function onCatalogInstall(ev){
+  const btn = ev.currentTarget;
+  const id = btn.getAttribute('data-catalog-install');
+  const item = catalogCache.find(a => String(a.id||'').toLowerCase() === id);
+  if(!item || !item.download_url){ $('catalogMsg').innerHTML = '<span class="err">Keine Download-URL gefunden.</span>'; return; }
+  btn.disabled = true;
+  $('catalogMsg').textContent = 'Installiere ' + (item.name || item.id) + '…';
+  try{
+    const res = await api('/api/apps/install', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url: item.download_url})});
+    if(res.ok){
+      $('catalogMsg').innerHTML = '<span class="ok">Installiert.</span> ' + esc(res.message||'');
+      await loadApps();
+      renderCatalog();
+    } else {
+      $('catalogMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(res.error||'Unbekannter Fehler');
+    }
+  }catch(e){
+    $('catalogMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(String(e));
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+async function loadApps(){
+  try{
+    const data = await api('/api/apps');
+    appsCache = data.apps || [];
+    if(!appsCache.length){
+      $('apps').innerHTML = '<div class="empty">Noch keine Spiele installiert.<br><span class="small">Tippe auf <b>+</b>, um ein Spiel zu installieren.</span></div>';
+      renderCatalog();
+      return;
+    }
+    $('apps').innerHTML = appsCache.map(appTile).join('');
+    $('apps').querySelectorAll('.tile[data-app-id]').forEach(bindTile);
+    renderCatalog();
+  }catch(e){
+    $('apps').innerHTML = '<div class="empty"><span class="err">Spiele konnten nicht geladen werden.</span><br><span class="small">'+esc(String(e))+'</span></div>';
+  }
+}
+
+function bindTile(tile){
+  const id = tile.getAttribute('data-app-id');
+  let timer = null;
+  let longFired = false;
+  let startX = 0, startY = 0;
+
+  const clear = ()=>{ if(timer){ clearTimeout(timer); timer = null; } };
+  const onDown = (e)=>{
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    longFired = false; startX = e.clientX; startY = e.clientY;
+    clear();
+    timer = setTimeout(()=>{ timer = null; longFired = true; showAppMenu(id); }, 500);
+  };
+  const onMove = (e)=>{
+    if(!timer) return;
+    if(Math.abs(e.clientX-startX) > 8 || Math.abs(e.clientY-startY) > 8) clear();
+  };
+  const onUp = (e)=>{
+    if(timer){ clear(); }
+    if(longFired){ e.preventDefault(); e.stopPropagation(); return; }
+  };
+  const onClick = (e)=>{
+    if(longFired){ e.preventDefault(); e.stopPropagation(); longFired = false; return; }
+    const app = appsCache.find(a => a.id === id);
+    if(app) location.href = app.url || ('/apps/' + encodeURIComponent(app.id) + '/');
+  };
+  const onContext = (e)=>{ e.preventDefault(); clear(); longFired = false; showAppMenu(id); };
+
+  tile.addEventListener('pointerdown', onDown);
+  tile.addEventListener('pointermove', onMove);
+  tile.addEventListener('pointerup', onUp);
+  tile.addEventListener('pointercancel', clear);
+  tile.addEventListener('pointerleave', clear);
+  tile.addEventListener('click', onClick);
+  tile.addEventListener('contextmenu', onContext);
+}
+
+function showAppMenu(id){
+  const app = appsCache.find(a => a.id === id);
+  if(!app) return;
+  const body = `
+    <div class="meta">
+      <div><b>Name:</b> ${esc(app.name || app.id)}</div>
+      <div><b>ID:</b> <code>${esc(app.id)}</code></div>
+      <div><b>Version:</b> ${esc(app.version || '?')}</div>
+      <div><b>Pfad:</b> <code>${esc(app.url || ('/apps/'+app.id+'/'))}</code></div>
+      ${app.description ? `<div><b>Beschreibung:</b> ${esc(app.description)}</div>` : ''}
+    </div>
+    <div id="appActionMsg" class="msg"></div>`;
+  const actions = `
+    <button type="button" class="action secondary" id="appInfoClose">Schließen</button>
+    <button type="button" class="action danger" id="appDeleteBtn">Löschen</button>`;
+  openSheet(app.name || app.id, 'Spiel-Info', body, actions);
+  $('appInfoClose').addEventListener('click', closeSheet);
+  $('appDeleteBtn').addEventListener('click', ()=> deleteApp(id, app.name || app.id));
+}
+
+async function deleteApp(id, name){
+  if(!confirm(`"${name}" wirklich löschen?`)) return;
+  const msg = $('appActionMsg');
+  const btn = $('appDeleteBtn');
+  btn.disabled = true;
+  msg.textContent = 'Lösche…';
+  try{
+    const res = await api(`/api/apps/${encodeURIComponent(id)}/delete`, {method:'POST'});
+    if(res.ok){
+      closeSheet();
+      await loadApps();
+    } else {
+      msg.innerHTML = '<span class="err">Fehler:</span> ' + esc(res.error||'Unbekannter Fehler');
+      btn.disabled = false;
+    }
+  }catch(e){
+    msg.innerHTML = '<span class="err">Fehler:</span> ' + esc(String(e));
+    btn.disabled = false;
+  }
+}
+
+$('addBtn').addEventListener('click', ()=>{
+  const panel = $('installPanel');
+  const open = !panel.classList.contains('open');
+  panel.classList.toggle('open', open);
+  panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+  $('addBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  $('addBtn').textContent = open ? '×' : '+';
+  if(open) loadCatalog();
+});
+
+$('uploadForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const f = $('zipfile').files[0];
+  if(!f){ $('uploadMsg').innerHTML = '<span class="err">Bitte ZIP-Datei auswählen.</span>'; return; }
+  const fd = new FormData(); fd.append('file', f, f.name);
+  $('uploadMsg').textContent = 'Upload/Installation läuft…';
+  const btn = $('uploadForm').querySelector('button'); btn.disabled = true;
+  try{
+    const res = await api('/api/apps/install', {method:'POST', body: fd});
+    if(res.ok){
+      $('uploadMsg').innerHTML = '<span class="ok">Installiert.</span> ' + esc(res.message||'');
+      $('zipfile').value='';
+      await loadApps();
+    } else {
+      $('uploadMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(res.error||'Unbekannter Fehler');
+    }
+  }catch(e){ $('uploadMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(String(e)); }
+  finally{ btn.disabled = false; }
+});
+
+$('urlBtn').addEventListener('click', async ()=>{
+  const url = $('url').value.trim();
+  if(!url){ $('urlMsg').innerHTML = '<span class="err">Bitte URL eingeben.</span>'; return; }
+  $('urlBtn').disabled = true; $('urlMsg').textContent = 'Download/Installation läuft…';
+  try{
+    const res = await api('/api/apps/install', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url})});
+    if(res.ok){
+      $('urlMsg').innerHTML = '<span class="ok">Installiert.</span> ' + esc(res.message||'');
+      await loadApps();
+    } else {
+      $('urlMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(res.error||'Unbekannter Fehler');
+    }
+  }catch(e){ $('urlMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(String(e)); }
+  finally{ $('urlBtn').disabled = false; }
+});
+
+$('versionBtn').addEventListener('click', showVersionInfo);
+loadPlatform();
+loadApps();
+loadCatalog();
+</script>
+</body>
+</html>

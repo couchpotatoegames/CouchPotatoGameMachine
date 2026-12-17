@@ -1,0 +1,13 @@
+﻿[Unit]
+Description=CouchPotato restore last known time
+After=local-fs.target
+Wants=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/couchpotato-restore-time.sh
+RemainAfterExit=yes
+TimeoutStartSec=10
+
+[Install]
+WantedBy=multi-user.target

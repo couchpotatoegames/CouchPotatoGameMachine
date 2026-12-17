@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CouchPotato – WLAN einrichten</title>
+  <style>
+    :root { --bg:#fff7ef; --card:#ffffff; --ink:#2b2b2b; --muted:#666; --accent:#ff8a3d; --accent2:#4a90e2; --ok:#1f9d55; --err:#d64545; --line:#f0dfcf; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: linear-gradient(180deg,#fff7ef 0%, #fff 100%); color:var(--ink); }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow: 0 6px 20px rgba(0,0,0,.04); margin-bottom:14px; }
+    h1 { margin:0 0 6px; font-size: 1.7rem; }
+    h2 { margin:0 0 10px; font-size: 1.1rem; }
+    p { margin: 8px 0; line-height:1.45; }
+    .muted { color:var(--muted); }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    label { display:block; font-weight:600; margin:10px 0 6px; }
+    input, select, button { font: inherit; }
+    input[type=text], input[type=password], select {
+      width:100%; padding:12px 12px; border-radius:10px; border:1px solid #d8cfc4; background:#fff;
+    }
+    button {
+      border:0; border-radius:10px; padding:11px 14px; cursor:pointer; font-weight:700;
+      background:var(--accent); color:#fff;
+    }
+    button.secondary { background:#f2e7db; color:#4a3a2c; }
+    button.danger { background:#fbe9e9; color:#a42323; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .status { padding:10px 12px; border-radius:10px; background:#faf6f1; border:1px solid #efe3d6; white-space:pre-wrap; }
+    .ok { color:var(--ok); font-weight:700; }
+    .err { color:var(--err); font-weight:700; }
+    .net { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #f0e8df; cursor:pointer; }
+    .net:last-child { border-bottom:0; }
+    .net:hover { background:#fffaf5; }
+    .net .ssid { font-weight:600; }
+    .net .meta { color:var(--muted); font-size:.92rem; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; background:#f3eee8; font-size:.85rem; }
+    .small { font-size:.92rem; }
+    a { color:#2f6fbe; }
+    .toplinks { margin-bottom:10px; }
+    @media (max-width:520px){
+      .wrap { padding:12px; } .card { padding:12px; }
+      h1 { font-size:1.45rem; } h2 { font-size:1.05rem; }
+      button { min-height:44px; }
+      .status { overflow-wrap:anywhere; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toplinks small"><a href="/">← Zur Konsole</a> · <a href="/">Launcher</a></div>
+    <div class="card">
+      <h1>🥔 WLAN einrichten</h1>
+      <p>Verbinde deinen CouchPotato-Raspberry-Pi mit deinem Heim-WLAN. Die Einrichtung läuft über das <b>CouchPotato</b>-WLAN.</p>
+      <p class="muted small">Das WLAN-Passwort wird nur lokal auf dem Pi gespeichert (Datenpartition). Es wird nicht ins Internet gesendet.</p>
+    </div>
+
+    <div class="card">
+      <h2>Status</h2>
+      <div id="status" class="status">Status wird geladen…</div>
+      <div class="row" style="margin-top:10px;">
+        <button class="secondary" id="refreshBtn" type="button">Status aktualisieren</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Heim-WLAN verbinden</h2>
+      <p class="muted small">Netzwerk auswählen (Scan) oder SSID manuell eingeben. Der Scan klappt je nach Pi/WLAN-Chip ggf. nicht im AP-Modus – die manuelle Eingabe funktioniert immer.</p>
+
+      <div class="row" style="margin-bottom:8px;">
+        <button class="secondary" id="scanBtn" type="button">Netzwerke suchen</button>
+        <span id="scanMsg" class="muted small"></span>
+      </div>
+      <div id="networks"></div>
+
+      <label for="ssid">WLAN-Name (SSID)</label>
+      <input id="ssid" type="text" maxlength="64" autocomplete="off" placeholder="z. B. MeinWLAN">
+
+      <label for="psk">WLAN-Passwort</label>
+      <input id="psk" type="password" maxlength="63" autocomplete="off" placeholder="WLAN-Passwort (8–63 Zeichen)">
+
+      <div class="row" style="margin-top:12px;">
+        <button id="connectBtn" type="button">Speichern & verbinden</button>
+      </div>
+      <div id="connectMsg" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Fallback / zurück ins CouchPotato-WLAN</h2>
+      <p class="muted small">Wenn du wieder direkt ins CouchPotato-Setup willst, kannst du die Heim-WLAN-Konfiguration hier deaktivieren. Der Pi startet dann das CouchPotato-WLAN.</p>
+      <p class="muted small"><b>Ohne Zugriff auf diese Seite:</b> Lege auf der Boot-Partition der SD-Karte (am PC sichtbar) eine leere Datei mit dem Namen <code>force-ap</code> an und starte den Pi neu. Dann startet er sicher im CouchPotato-WLAN.</p>
+      <div class="row">
+        <button class="danger" id="resetBtn" type="button">Heim-WLAN deaktivieren / AP starten</button>
+      </div>
+      <div id="resetMsg" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+async function api(url, opts) {
+  const r = await fetch(url, Object.assign({cache:'no-store'}, opts||{}));
+  const txt = await r.text();
+  let data;
+  try { data = JSON.parse(txt); } catch(e) { data = {ok:false, error:'Ungültige Antwort', raw:txt}; }
+  if (!r.ok && data && !data.error) data.error = 'HTTP ' + r.status;
+  return data;
+}
+
+function renderStatus(data) {
+  const st = data.status || {};
+  const cfg = data.config || {};
+  const ips = st.ips || {};
+  const lines = [];
+  lines.push('Modus: ' + (st.mode || 'unbekannt') + ' / Zustand: ' + (st.state || 'unbekannt'));
+  if (st.ssid) lines.push('Heim-WLAN (Konfig): ' + st.ssid);
+  if (cfg.ssid) lines.push('Gespeicherte SSID: ' + cfg.ssid + (cfg.enabled ? ' (aktiv)' : ' (deaktiviert)'));
+  if (ips.wlan0) lines.push('WLAN-IP: ' + ips.wlan0);
+  if (ips.eth0) lines.push('LAN-IP: ' + ips.eth0);
+  if (st.message) lines.push('');
+  if (st.message) lines.push(st.message);
+  if (st.updated_at) lines.push('\nStand: ' + st.updated_at);
+  $('status').textContent = lines.join('\n');
+}
+
+async function loadStatus() {
+  try {
+    const data = await api('/api/wifi/status');
+    renderStatus(data);
+  } catch(e) {
+    $('status').textContent = 'Status konnte nicht geladen werden: ' + e;
+  }
+}
+
+function renderNetworks(nets) {
+  if (!nets || !nets.length) {
+    $('networks').innerHTML = '<p class="muted small">Keine Netzwerke gefunden (oder Scan im AP-Modus nicht möglich). SSID bitte manuell eingeben.</p>';
+    return;
+  }
+  $('networks').innerHTML = nets.map(n => {
+    const sec = n.security ? esc(n.security) : 'offen';
+    const sig = (n.signal ?? '') === '' ? '' : (n.signal + '%');
+    return `<div class="net" data-ssid="${esc(n.ssid)}" role="button" tabindex="0">
+      <div><div class="ssid">${esc(n.ssid)}</div><div class="meta">${sec}</div></div>
+      <div class="meta">${sig}</div>
+    </div>`;
+  }).join('');
+  $('networks').querySelectorAll('.net').forEach(el => {
+    const pick = () => { $('ssid').value = el.getAttribute('data-ssid') || ''; $('psk').focus(); };
+    el.addEventListener('click', pick);
+    el.addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' ') { e.preventDefault(); pick(); } });
+  });
+}
+
+async function scan() {
+  $('scanBtn').disabled = true;
+  $('scanMsg').textContent = 'Suche läuft…';
+  try {
+    const data = await api('/api/wifi/scan');
+    if (data.ok) {
+      renderNetworks(data.networks || []);
+      $('scanMsg').textContent = (data.networks && data.networks.length) ? (data.networks.length + ' Netzwerke gefunden.') : 'Keine Netzwerke gefunden.';
+    } else {
+      renderNetworks([]);
+      $('scanMsg').textContent = 'Scan nicht verfügbar: ' + (data.error || 'Unbekannter Fehler');
+    }
+  } catch(e) {
+    renderNetworks([]);
+    $('scanMsg').textContent = 'Scan fehlgeschlagen: ' + e;
+  } finally {
+    $('scanBtn').disabled = false;
+  }
+}
+
+async function connect() {
+  const ssid = $('ssid').value.trim();
+  const psk = $('psk').value;
+  $('connectMsg').innerHTML = '';
+  if (!ssid) { $('connectMsg').innerHTML = '<span class="err">Bitte SSID eingeben.</span>'; return; }
+  if (psk && (psk.length < 8 || psk.length > 63)) { $('connectMsg').innerHTML = '<span class="err">Passwort muss 8–63 Zeichen haben (oder leer lassen für offenes Netz).</span>'; return; }
+  $('connectBtn').disabled = true;
+  $('connectMsg').textContent = 'Speichere und starte Verbindung…';
+  try {
+    const data = await api('/api/wifi/connect', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ssid, psk})
+    });
+    if (data.ok) {
+      $('connectMsg').innerHTML = '<span class="ok">Gespeichert.</span> ' + esc(data.message || '');
+      setTimeout(loadStatus, 3000);
+      setTimeout(loadStatus, 10000);
+    } else {
+      $('connectMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(data.error || 'Unbekannter Fehler');
+    }
+  } catch(e) {
+    $('connectMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(String(e));
+  } finally {
+    $('connectBtn').disabled = false;
+  }
+}
+
+async function resetWifi() {
+  if (!confirm('Heim-WLAN-Konfiguration deaktivieren und CouchPotato-AP starten?')) return;
+  $('resetBtn').disabled = true;
+  $('resetMsg').textContent = 'Wird zurückgesetzt…';
+  try {
+    const data = await api('/api/wifi/reset', {method:'POST'});
+    if (data.ok) {
+      $('resetMsg').innerHTML = '<span class="ok">OK.</span> ' + esc(data.message || '');
+      setTimeout(loadStatus, 3000);
+    } else {
+      $('resetMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(data.error || 'Unbekannter Fehler');
+    }
+  } catch(e) {
+    $('resetMsg').innerHTML = '<span class="err">Fehler:</span> ' + esc(String(e));
+  } finally {
+    $('resetBtn').disabled = false;
+  }
+}
+
+$('refreshBtn').addEventListener('click', loadStatus);
+$('scanBtn').addEventListener('click', scan);
+$('connectBtn').addEventListener('click', connect);
+$('resetBtn').addEventListener('click', resetWifi);
+loadStatus();
+</script>
+</body>
+</html>
+
+

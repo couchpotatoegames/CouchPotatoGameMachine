@@ -1,0 +1,14 @@
+﻿[Unit]
+Description=CouchPotato Wi-Fi unblock/regdom
+Before=NetworkManager.service
+DefaultDependencies=no
+After=systemd-udevd.service
+Wants=systemd-udevd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/couchpotato-wifi-unblock.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
