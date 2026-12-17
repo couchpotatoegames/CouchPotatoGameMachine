@@ -144,7 +144,14 @@
           <div style="font-weight:800" id="netBannerTitle">WLAN einrichten</div>
           <div class="small muted" id="netBannerText">Verbinde die Konsole mit deinem Heimnetzwerk, um Updates zu laden.</div>
         </div>
-        <a class="btn action" id="netBannerBtn" href="/admin/wifi.html" style="white-space:nowrap;">WLAN einrichten</a>
+        <a class="btn action" id="netBannerBtn" href="/admin/wifi.html" aria-label="WLAN einrichten" title="WLAN einrichten" style="white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:10px 14px;">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12.55a11 11 0 0 1 14 0"/>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+            <path d="M12 20h.01"/>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+          </svg>
+        </a>
       </div>
     </div>
 
@@ -222,7 +229,6 @@ async function loadNetwork(){
       banner.style.display = '';
       $('netBannerTitle').textContent = 'CouchPotatoGM-WLAN aktiv';
       $('netBannerText').textContent = 'Du kannst direkt spielen. Für Updates/Downloads bitte Heimnetzwerk einrichten.';
-      $('netBannerBtn').textContent = 'WLAN einrichten';
       $('netBannerBtn').href = '/admin/wifi.html';
     }
   }catch(e){
