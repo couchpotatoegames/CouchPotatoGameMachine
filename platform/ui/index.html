@@ -255,7 +255,8 @@ async function doPlatformUpdate(){
 }
 
 function appTile(app){
-  const icon = app.icon ? esc(app.icon) : '🎮';
+  const catalogMatch = catalogCache.find(a => String(a.id||'').toLowerCase() === String(app.id||'').toLowerCase());
+  const icon = app.icon ? esc(app.icon) : (catalogMatch && catalogMatch.icon ? esc(catalogMatch.icon) : '🎮');
   const desc = app.description ? `<div class="desc">${esc(app.description)}</div>` : `<div class="desc muted">Bereit zum Spielen.</div>`;
   return `<button type="button" class="tile" data-app-id="${esc(app.id)}" aria-label="${esc(app.name||app.id)} starten" aria-haspopup="dialog">
     <div>
@@ -304,6 +305,11 @@ async function loadCatalog(){
     renderCatalog();
     if(data && data.warning){
       $('catalogMsg').innerHTML = '<span class="muted">' + esc(data.warning) + '</span>';
+    }
+    // Kacheln neu zeichnen, damit Katalog-Icons als Fallback greifen.
+    if(appsCache.length){
+      $('apps').innerHTML = appsCache.map(appTile).join('');
+      $('apps').querySelectorAll('.tile[data-app-id]').forEach(bindTile);
     }
   }catch(e){
     catalogCache = [];
