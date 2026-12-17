@@ -607,23 +607,87 @@ def _fetch_catalog_remote(url):
     return {"apps": out, "source": "remote", "url": url}
 
 
+def _local_zip_catalog():
+    # Lokale ZIPs, die auf dem Host liegen (Inbox) als installierbare Einträge.
+    items = []
+    roots = [INBOX_DIR, os.path.join(DATA_DIR, "catalog")]
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for name in sorted(os.listdir(root)):
+            if not name.lower().endswith(".zip"):
+                continue
+            full = os.path.join(root, name)
+            if not os.path.isfile(full):
+                continue
+            item = {
+                "id": os.path.splitext(name)[0].lower(),
+                "name": os.path.splitext(name)[0],
+                "description": "Lokales Paket auf dem Gerät",
+                "version": "",
+                "download_url": "",
+                "local_file": name,
+                "icon": "📦",
+            }
+            # Versuche Metadaten aus dem ZIP zu lesen
+            try:
+                with zipfile.ZipFile(full, "r") as z:
+                    names = z.namelist()
+                    manifest_name = None
+                    for cand in ("app.json",):
+                        if cand in names:
+                            manifest_name = cand
+                            break
+                    if not manifest_name:
+                        tops = sorted({n.split("/")[0] for n in names if n and not n.startswith("__MACOSX")})
+                        if len(tops) == 1 and (tops[0] + "/app.json") in names:
+                            manifest_name = tops[0] + "/app.json"
+                    if manifest_name:
+                        manifest = json.loads(z.read(manifest_name).decode("utf-8-sig"))
+                        m = _normalize_manifest(manifest, item["name"])
+                        item["id"] = m["id"]
+                        item["name"] = m["name"] or item["name"]
+                        item["description"] = m["description"] or item["description"]
+                        item["version"] = m["version"] or item["version"]
+                        item["icon"] = m.get("icon") or item["icon"]
+            except Exception:
+                pass
+            items.append(item)
+    # dedupe by id, keep first
+    seen = set()
+    out = []
+    for it in items:
+        if it["id"] in seen:
+            continue
+        seen.add(it["id"])
+        out.append(it)
+    return out
+
+
 def _get_catalog():
     url = _catalog_url()
+    cat = None
     if url:
         try:
             cat = _fetch_catalog_remote(url)
-            return {"ok": True, "catalog_url": url, **cat}
-        except Exception as e:
-            local = _local_catalog()
-            local["ok"] = True
-            local["catalog_url"] = url
-            if not local.get("apps"):
-                local["warning"] = f"Online-Katalog nicht erreichbar: {e}"
-            return local
-    local = _local_catalog()
-    local["ok"] = True
-    local["catalog_url"] = ""
-    return local
+        except Exception:
+            cat = None
+    if not cat:
+        cat = _local_catalog()
+    # Lokale ZIPs auf dem Host ergänzen (neu generiert pro Aufruf)
+    local_zips = _local_zip_catalog()
+    merged = list(cat.get("apps") or [])
+    seen = {str(a.get("id") or "").lower() for a in merged}
+    for item in local_zips:
+        if item["id"] not in seen:
+            merged.append(item)
+            seen.add(item["id"])
+    cat["apps"] = merged
+    cat["ok"] = True
+    cat["catalog_url"] = url
+    cat["source"] = cat.get("source") or "local"
+    cat["generated_at"] = _now_iso()
+    return cat
 
 
 def _platform_status():
@@ -895,6 +959,18 @@ class Handler(BaseHTTPRequestHandler):
     def _handle_install_url(self):
         payload = self._read_json_body(limit=32 * 1024)
         url = str(payload.get("url") or "").strip()
+        local_file = str(payload.get("local_file") or "").strip()
+        if local_file:
+            name = os.path.basename(local_file)
+            if name != local_file or not name.lower().endswith(".zip"):
+                raise ValueError("Ungültiger lokaler Dateiname")
+            candidates = [os.path.join(INBOX_DIR, name), os.path.join(DATA_DIR, "catalog", name)]
+            path = next((p for p in candidates if os.path.isfile(p)), "")
+            if not path:
+                raise ValueError("Lokale ZIP-Datei nicht gefunden")
+            result = _install_zip_file(path, source="local:" + name)
+            self._send_json(200, result)
+            return
         if not url:
             raise ValueError("URL fehlt")
         result = _install_from_url(url)
