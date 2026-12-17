@@ -256,41 +256,67 @@ function closeSheet(){
 $('sheetBackdrop').addEventListener('click', (e)=>{ if(e.target === $('sheetBackdrop')) closeSheet(); });
 document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeSheet(); });
 
-function showVersionInfo(){
-  const url = platformInfo.update_url || '';
+async function showVersionInfo(){
   const body = `
     <div class="meta">
-      <div><b>Installierte Version:</b> ${esc(platformInfo.version || 'unbekannt')}</div>
-      <div><b>Update-URL:</b> ${url ? `<code>${esc(url)}</code>` : '<span class="muted">nicht konfiguriert</span>'}</div>
+      <div><b>Installiert:</b> <span id="pvInstalled">${esc(platformInfo.version || 'unbekannt')}</span></div>
+      <div><b>Verfügbar:</b> <span id="pvRemote" class="muted">wird geprüft…</span></div>
+      <div><b>Checksumme (installiert):</b> <code id="pvLocalSha" style="font-size:.8rem">–</code></div>
+      <div><b>Checksumme (Update):</b> <code id="pvRemoteSha" style="font-size:.8rem">–</code></div>
     </div>
-    <div class="info-block">Update prüfen: Vergleiche die installierte Version mit dem neuesten Release. Zum Installieren ein Plattform-ZIP hochladen (kein automatisches Update).</div>
-    <label for="platformZip">Plattform-ZIP</label>
-    <input id="platformZip" type="file" accept=".zip,application/zip">
+    <div class="info-block" id="pvStatus">Prüfe Update…</div>
     <div id="platformMsg" class="msg"></div>`;
   const actions = `
-    <button type="button" class="action" id="platformUpdateBtn">Plattform-Update einspielen</button>
+    <button type="button" class="action" id="platformUpdateBtn" disabled>Jetzt aktualisieren</button>
     <button type="button" class="action secondary" data-close="1" id="sheetCloseBtn">Schließen</button>`;
-  openSheet('Plattform-Version', 'CouchPotatoGameMachine', body, actions);
+  openSheet('Update', 'CouchPotatoGameMachine', body, actions);
   $('sheetCloseBtn').addEventListener('click', closeSheet);
   $('platformUpdateBtn').addEventListener('click', doPlatformUpdate);
+  try{
+    const res = await api('/api/platform/update/check');
+    const inst = res.installed || {};
+    const upd = res.update || {};
+    $('pvInstalled').textContent = inst.version || platformInfo.version || 'unbekannt';
+    $('pvLocalSha').textContent = inst.sha256 || 'nicht gespeichert';
+    if(res.error && !upd.version){
+      $('pvRemote').textContent = 'nicht verfügbar';
+      $('pvRemoteSha').textContent = '–';
+      $('pvStatus').textContent = res.message || res.error || 'Update-Prüfung fehlgeschlagen.';
+      return;
+    }
+    $('pvRemote').textContent = upd.version || 'unbekannt';
+    $('pvRemoteSha').textContent = upd.sha256 || '–';
+    $('pvStatus').textContent = res.message || (res.update_available ? 'Update verfügbar.' : 'CouchPotato ist aktuell.');
+    if(res.update_available && res.home_network){
+      const btn = $('platformUpdateBtn');
+      btn.disabled = false;
+      btn.dataset.url = upd.url || '';
+      btn.dataset.sha256 = upd.sha256 || '';
+      btn.dataset.version = upd.version || '';
+    } else if(res.update_available && !res.home_network){
+      $('pvStatus').textContent = 'Update verfügbar, aber nur im Heimnetzwerk installierbar.';
+    }
+  }catch(e){
+    $('pvRemote').textContent = 'Fehler';
+    $('pvStatus').textContent = 'Update-Prüfung fehlgeschlagen: ' + e;
+  }
 }
 
 async function doPlatformUpdate(){
-  const f = $('platformZip').files[0];
-  const msg = $('platformMsg');
   const btn = $('platformUpdateBtn');
-  if(!f){ msg.innerHTML = '<span class="err">Bitte zuerst eine Plattform-ZIP auswählen.</span>'; return; }
-  if(!confirm('Plattform-Update jetzt einspielen? Die Konsole startet danach neu.')) return;
+  const msg = $('platformMsg');
+  const url = btn.dataset.url || '';
+  const sha256 = btn.dataset.sha256 || '';
+  const version = btn.dataset.version || '';
+  if(!url){ msg.innerHTML = '<span class="err">Keine Update-URL verfügbar.</span>'; return; }
+  if(!confirm('Update jetzt installieren' + (version ? ' (Version ' + version + ')' : '') + '? Die Konsole startet danach neu.')) return;
   btn.disabled = true;
-  msg.textContent = 'Update wird hochgeladen…';
+  msg.textContent = 'Update wird geladen und geprüft…';
   try{
-    const r = await fetch('/api/platform/update/apply', {method:'POST', body:f, headers:{'Content-Type':'application/octet-stream'}, cache:'no-store'});
-    const txt = await r.text();
-    let res; try{ res = JSON.parse(txt); } catch(e){ res = {ok:false,error:'Ungültige Antwort'}; }
-    if(!r.ok && !res.error) res.error = 'HTTP '+r.status;
+    const res = await api('/api/platform/update/apply', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url, sha256})});
     if(res.ok){
       msg.innerHTML = '<span class="ok">Update installiert.</span> Die Konsole startet neu…';
-      setTimeout(()=>location.reload(), 2500);
+      setTimeout(()=>location.reload(), 4000);
     } else {
       msg.innerHTML = '<span class="err">Fehler:</span> ' + esc(res.error||'Unbekannter Fehler');
       btn.disabled = false;

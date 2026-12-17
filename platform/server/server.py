@@ -542,7 +542,131 @@ def _platform_update_url():
     return _read_first_text(candidates, "")
 
 
+def _platform_update_info_url():
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(DATA_DIR, "platform", "current", "UPDATE_INFO_URL.txt"),
+        os.path.join(here, "..", "..", "UPDATE_INFO_URL.txt"),
+        os.path.join(PLATFORM_UI_DIR, "..", "..", "UPDATE_INFO_URL.txt"),
+        os.path.join(os.getcwd(), "UPDATE_INFO_URL.txt"),
+        "/home/pi/couchpotato/UPDATE_INFO_URL.txt",
+    ]
+    return _read_first_text(candidates, DEFAULT_UPDATE_INFO_URL)
+
+
+def _platform_installed_info():
+    path = os.path.join(DATA_DIR, "platform", "installed.json")
+    data = _read_json(path, {})
+    if not isinstance(data, dict):
+        data = {}
+    return {
+        "version": str(data.get("version") or _platform_version() or ""),
+        "sha256": str(data.get("sha256") or ""),
+        "installed_at": str(data.get("installed_at") or ""),
+    }
+
+
+def _write_platform_installed_info(version, sha256):
+    path = os.path.join(DATA_DIR, "platform", "installed.json")
+    _ensure_dir(os.path.dirname(path))
+    _write_json_atomic(path, {
+        "version": version,
+        "sha256": sha256,
+        "installed_at": _now_iso(),
+    })
+
+
+def _read_local_update_info():
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(DATA_DIR, "platform", "current", "update.json"),
+        os.path.join(here, "..", "..", "update.json"),
+        os.path.join(PLATFORM_UI_DIR, "..", "..", "update.json"),
+        os.path.join(os.getcwd(), "update.json"),
+        "/home/pi/couchpotato/update.json",
+    ]
+    for p in candidates:
+        try:
+            if p and os.path.isfile(p):
+                data = _read_json(p, None)
+                if isinstance(data, dict):
+                    return {
+                        "version": str(data.get("version") or "").strip(),
+                        "sha256": str(data.get("sha256") or "").strip().lower(),
+                        "url": str(data.get("url") or "").strip(),
+                        "name": str(data.get("name") or "CouchPotatoGameMachine").strip(),
+                    }
+        except Exception:
+            pass
+    return None
+
+
+def _fetch_platform_update_info():
+    url = _platform_update_info_url()
+    req = Request(url, headers={"User-Agent": "CouchPotatoGameMachine/1.0"})
+    with urlopen(req, timeout=12) as resp:
+        raw = resp.read(256 * 1024)
+    data = json.loads(raw.decode("utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("Ungültiges Update-Format")
+    info = {
+        "version": str(data.get("version") or "").strip(),
+        "sha256": str(data.get("sha256") or "").strip().lower(),
+        "url": str(data.get("url") or "").strip(),
+        "name": str(data.get("name") or "CouchPotatoGameMachine").strip(),
+    }
+    if not info["version"] and not info["sha256"]:
+        raise ValueError("Update-Info unvollständig")
+    return {"ok": True, "info_url": url, "update": info}
+
+
+def _platform_update_check():
+    installed = _platform_installed_info()
+    installed["version"] = installed.get("version") or _platform_version()
+    result = {
+        "ok": True,
+        "installed": installed,
+        "home_network": _is_home_network(),
+    }
+    upd = None
+    info_url = _platform_update_info_url()
+    if _is_home_network():
+        try:
+            remote = _fetch_platform_update_info()
+            upd = remote["update"]
+            info_url = remote.get("info_url") or info_url
+        except Exception:
+            upd = _read_local_update_info()
+    else:
+        upd = _read_local_update_info()
+    if not upd:
+        result["update_available"] = False
+        result["message"] = "Update-Info nicht erreichbar."
+        result["info_url"] = info_url
+        return result
+    result["update"] = upd
+    result["info_url"] = info_url
+    remote_ver = upd.get("version") or ""
+    remote_sha = (upd.get("sha256") or "").lower()
+    local_ver = str(installed.get("version") or "")
+    local_sha = str(installed.get("sha256") or "").lower()
+    available = False
+    if remote_sha and local_sha:
+        available = remote_sha != local_sha
+    elif remote_ver and local_ver:
+        available = remote_ver != local_ver
+    else:
+        available = bool(remote_ver or remote_sha)
+    result["update_available"] = available
+    if not _is_home_network() and available:
+        result["message"] = "Update verfügbar, aber nur im Heimnetzwerk installierbar."
+    else:
+        result["message"] = "Update verfügbar." if available else "CouchPotato ist aktuell."
+    return result
+
+
 DEFAULT_CATALOG_URL = "https://raw.githubusercontent.com/couchpotatoegames/CouchPotatoGameMachine/master/catalog.json"
+DEFAULT_UPDATE_INFO_URL = "https://raw.githubusercontent.com/couchpotatoegames/CouchPotatoGameMachine/master/update.json"
 
 
 def _catalog_url():
@@ -1000,15 +1124,44 @@ class Handler(BaseHTTPRequestHandler):
     def _handle_platform_update_apply(self):
         # Platform self-update: ZIP must contain platform/server/server.py and platform/ui/index.html
         try:
+            _ensure_dirs()
+            ctype = (self.headers.get("Content-Type") or "").lower()
             body = self._read_body(limit=MAX_UPLOAD_BYTES)
             if not body:
-                self._send_json(400, {"ok": False, "error": "Leere Datei"})
+                self._send_json(400, {"ok": False, "error": "Leere Anfrage"})
                 return
-            _ensure_dirs()
             ts = time.strftime("%Y%m%d-%H%M%S")
             inbox = os.path.join(INBOX_DIR, f"platform-{ts}.zip")
-            with open(inbox, "wb") as f:
-                f.write(body)
+            expected_sha = ""
+            source = "upload"
+            if "application/json" in ctype:
+                try:
+                    payload = json.loads(body.decode("utf-8-sig"))
+                except Exception:
+                    raise ValueError("Ungültiges JSON")
+                url = str(payload.get("url") or "").strip()
+                expected_sha = str(payload.get("sha256") or "").strip().lower()
+                if not url:
+                    # Fallback: nutzt konfigurierte Update-Info
+                    info = _fetch_platform_update_info()
+                    url = info["update"].get("url") or ""
+                    expected_sha = expected_sha or (info["update"].get("sha256") or "")
+                if not url:
+                    raise ValueError("Keine Update-URL konfiguriert")
+                if not _is_home_network():
+                    raise ValueError("Updates nur im Heimnetzwerk möglich.")
+                _download_to_file(url, inbox)
+                source = url
+            else:
+                with open(inbox, "wb") as f:
+                    f.write(body)
+            actual_sha = _sha256_file(inbox)
+            if expected_sha and actual_sha.lower() != expected_sha.lower():
+                try:
+                    os.remove(inbox)
+                except Exception:
+                    pass
+                raise ValueError("Checksumme stimmt nicht. Update abgebrochen.")
             work = tempfile.mkdtemp(prefix="platform-extract-", dir=INBOX_DIR)
             try:
                 _safe_extract_zip(inbox, work)
@@ -1031,6 +1184,7 @@ class Handler(BaseHTTPRequestHandler):
                 plat_src = os.path.join(found, "platform") if os.path.isdir(os.path.join(found, "platform")) else found
                 if not os.path.isfile(os.path.join(plat_src, "server", "server.py")):
                     raise ValueError("Ungültiges Plattform-Paket")
+                new_version = _read_text(os.path.join(found, "VERSION"), "") or _read_text(os.path.join(plat_src, "..", "VERSION"), "") or _platform_version()
                 # install to data partition under platform/current
                 plat_base = os.path.join(DATA_DIR, "platform")
                 releases = os.path.join(plat_base, "releases")
@@ -1043,7 +1197,8 @@ class Handler(BaseHTTPRequestHandler):
                 if cur_t and os.path.realpath(cur_t) != os.path.realpath(target):
                     _atomic_symlink(cur_t, prev)
                 _atomic_symlink(target, cur)
-                self._send_json(200, {"ok": True, "message": "Plattform-Update installiert. Neustart...", "restart": True})
+                _write_platform_installed_info(new_version, actual_sha.lower())
+                self._send_json(200, {"ok": True, "message": f"Plattform-Update installiert ({new_version}). Neustart...", "restart": True, "version": new_version, "sha256": actual_sha})
                 threading.Thread(target=lambda: (time.sleep(1.2), os._exit(0)), daemon=True).start()
             finally:
                 shutil.rmtree(work, ignore_errors=True)
@@ -1153,6 +1308,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/catalog":
             self._send_json(200, _get_catalog())
+            return
+        if path == "/api/platform/update/check":
+            self._send_json(200, _platform_update_check())
             return
         if path == "/api/apps":
             self._handle_apps_list()

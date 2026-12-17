@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import sys
@@ -36,6 +37,7 @@ def collect() -> list[Path]:
 
 def main() -> int:
     version = (ROOT / "VERSION").read_text(encoding="utf-8-sig").strip() or "unknown"
+    update_url = (ROOT / "UPDATE_URL.txt").read_text(encoding="utf-8-sig").strip() if (ROOT / "UPDATE_URL.txt").is_file() else ""
     files = collect()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     sums: list[str] = []
@@ -46,7 +48,17 @@ def main() -> int:
             sums.append(f"{digest}  {arc}")
             z.write(p, arc)
         z.writestr("SHA256SUMS", "\n".join(sums) + "\n")
+    zip_sha = hashlib.sha256(OUT.read_bytes()).hexdigest()
+    update_info = {
+        "name": "CouchPotatoGameMachine",
+        "version": version,
+        "url": update_url,
+        "sha256": zip_sha,
+        "file": OUT.name,
+    }
+    (ROOT / "update.json").write_text(json.dumps(update_info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Created {OUT.relative_to(ROOT)} ({OUT.stat().st_size} bytes, {len(files) + 1} entries), version {version}")
+    print(f"Wrote update.json (sha256 {zip_sha})")
     return 0
 
 
