@@ -209,7 +209,7 @@ log "Configuring NetworkManager AP (CouchPotato)..."
 mkdir -p "$ROOT/etc/NetworkManager/system-connections" "$ROOT/etc/NetworkManager/dnsmasq-shared.d" "$ROOT/etc/NetworkManager/conf.d"
 cat > "$ROOT/etc/NetworkManager/system-connections/CouchPotato.nmconnection" <<'EOF'
 [connection]
-id=CouchPotato
+id=CouchPotatoGMGM
 type=wifi
 interface-name=wlan0
 autoconnect=true
@@ -217,13 +217,13 @@ autoconnect-priority=100
 
 [wifi]
 mode=ap
-ssid=CouchPotato
+ssid=CouchPotatoGMGMGMGM
 band=bg
 channel=6
 
 [wifi-security]
 key-mgmt=wpa-psk
-psk=miaumiau
+psk=couchcouch
 
 [ipv4]
 method=shared
@@ -563,7 +563,7 @@ CouchPotatoGameMachine ist eine kleine virtuelle Konsole auf diesem Raspberry Pi
 Einfach verbinden und im Browser oeffnen.
 
 VARIANTE A - CouchPotato-WLAN (direkt am Pi, kein Internet noetig):
-  1. WLAN verbinden:  Name: CouchPotato    Passwort: miaumiau
+  1. WLAN verbinden:  Name: CouchPotatoGM    Passwort: couchcouch
   2. Browser oeffnen:  http://couchpotato/
      (oder http://10.10.0.1/)
 

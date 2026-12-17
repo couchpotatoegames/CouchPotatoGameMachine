@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CouchPotato – WLAN einrichten</title>
+  <title>CouchPotatoGM – WLAN einrichten</title>
   <style>
     :root { --bg:#fff7ef; --card:#ffffff; --ink:#2b2b2b; --muted:#666; --accent:#ff8a3d; --accent2:#4a90e2; --ok:#1f9d55; --err:#d64545; --line:#f0dfcf; }
     * { box-sizing: border-box; }
@@ -49,11 +49,15 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="toplinks small"><a href="/">← Zur Konsole</a> · <a href="/">Launcher</a></div>
+    <div class="toplinks small"><a href="/">← Zur Konsole</a></div>
     <div class="card">
       <h1>🥔 WLAN einrichten</h1>
-      <p>Verbinde deinen CouchPotato-Raspberry-Pi mit deinem Heim-WLAN. Die Einrichtung läuft über das <b>CouchPotato</b>-WLAN.</p>
-      <p class="muted small">Das WLAN-Passwort wird nur lokal auf dem Pi gespeichert (Datenpartition). Es wird nicht ins Internet gesendet.</p>
+      <p>Verbinde deinen CouchPotato-Raspberry-Pi mit deinem Heim-WLAN. Die Einrichtung läuft über das <b>CouchPotatoGM</b>-WLAN.</p>
+      <p class="muted small">WLAN-Passwort: <b>couchcouch</b> (nur für das CouchPotatoGM-Setup-WLAN). Dein Heim-WLAN-Passwort wird nur lokal auf dem Pi gespeichert.</p>
+      <div class="row" style="margin-top:12px;">
+        <a class="btn" href="/" style="display:inline-block;background:#ff8a3d;color:#fff;text-decoration:none;border-radius:10px;padding:11px 14px;font-weight:700;min-height:44px;">Spielen</a>
+        <span class="muted small">Auch im CouchPotatoGM-WLAN kannst du direkt spielen.</span>
+      </div>
     </div>
 
     <div class="card">
@@ -88,10 +92,10 @@
 
     <div class="card">
       <h2>Fallback / zurück ins CouchPotato-WLAN</h2>
-      <p class="muted small">Wenn du wieder direkt ins CouchPotato-Setup willst, kannst du die Heim-WLAN-Konfiguration hier deaktivieren. Der Pi startet dann das CouchPotato-WLAN.</p>
-      <p class="muted small"><b>Ohne Zugriff auf diese Seite:</b> Lege auf der Boot-Partition der SD-Karte (am PC sichtbar) eine leere Datei mit dem Namen <code>force-ap</code> an und starte den Pi neu. Dann startet er sicher im CouchPotato-WLAN.</p>
+      <p class="muted small">Wenn du wieder direkt ins CouchPotatoGM-Setup willst, kannst du die Heim-WLAN-Konfiguration hier deaktivieren. Der Pi startet dann das CouchPotatoGM-WLAN.</p>
+      <p class="muted small"><b>Ohne Zugriff auf diese Seite:</b> Lege auf der Boot-Partition der SD-Karte (am PC sichtbar) eine leere Datei mit dem Namen <code>force-ap</code> an und starte den Pi neu. Dann startet er sicher im CouchPotatoGM-WLAN.</p>
       <div class="row">
-        <button class="danger" id="resetBtn" type="button">Heim-WLAN deaktivieren / AP starten</button>
+        <button class="danger" id="resetBtn" type="button">Heim-WLAN deaktivieren / CouchPotatoGM-WLAN starten</button>
       </div>
       <div id="resetMsg" style="margin-top:10px;"></div>
     </div>
@@ -204,7 +208,7 @@ async function connect() {
 }
 
 async function resetWifi() {
-  if (!confirm('Heim-WLAN-Konfiguration deaktivieren und CouchPotato-AP starten?')) return;
+  if (!confirm('Heim-WLAN-Konfiguration deaktivieren und CouchPotatoGM-WLAN starten?')) return;
   $('resetBtn').disabled = true;
   $('resetMsg').textContent = 'Wird zurückgesetzt…';
   try {

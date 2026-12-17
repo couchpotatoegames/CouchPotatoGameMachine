@@ -16,7 +16,7 @@ Virtuelle Konsolen-Plattform für **Raspberry Pi Zero W** (armhf, Pi OS Lite 32-
 
 ## Standard-IDs (Gerät)
 - Hostname: `couchpotato` (`couchpotato.local`)
-- WLAN-AP: `CouchPotato` / Passwort `miaumiau`
+- WLAN-AP: `CouchPotatoGM` / Passwort `couchcouch`
 - AP-IP: `10.10.0.1`
 - Datenpfad: `/var/lib/couchpotato`
 - Dienste: `couchpotato.service`, `couchpotato-wifi.service`, `couchpotato-net.service`

@@ -163,7 +163,7 @@ ensure_ap_connection() {
   if [[ ! -f "$AP_CONN" ]]; then
     cat > "$AP_CONN" <<'EOF'
 [connection]
-id=CouchPotato
+id=CouchPotatoGM
 type=wifi
 interface-name=wlan0
 autoconnect=false
@@ -171,13 +171,13 @@ autoconnect-priority=100
 
 [wifi]
 mode=ap
-ssid=CouchPotato
+ssid=CouchPotatoGM
 band=bg
 channel=6
 
 [wifi-security]
 key-mgmt=wpa-psk
-psk=miaumiau
+psk=couchcouch
 
 [ipv4]
 method=shared
@@ -197,11 +197,11 @@ nm_reload() {
 bring_up_ap() {
   ensure_ap_connection
   nm_reload
-  nmcli con mod "CouchPotato" connection.autoconnect yes 2>/dev/null || true
+  nmcli con mod "CouchPotatoGM" connection.autoconnect yes 2>/dev/null || true
   nmcli con mod "couchpotato-Home" connection.autoconnect no 2>/dev/null || true
   nmcli con down "couchpotato-Home" 2>/dev/null || true
   # bring AP up (may already be up)
-  nmcli con up "CouchPotato" ifname "$IFACE" 2>/dev/null || nmcli con up "CouchPotato" 2>/dev/null || true
+  nmcli con up "CouchPotatoGM" ifname "$IFACE" 2>/dev/null || nmcli con up "CouchPotatoGM" 2>/dev/null || true
 }
 
 bring_up_sta() {
@@ -209,8 +209,8 @@ bring_up_sta() {
   write_home_connection "$ssid" "$psk"
   nm_reload
   # Prevent AP from fighting STA on single-radio devices.
-  nmcli con mod "CouchPotato" connection.autoconnect no 2>/dev/null || true
-  nmcli con down "CouchPotato" 2>/dev/null || true
+  nmcli con mod "CouchPotatoGM" connection.autoconnect no 2>/dev/null || true
+  nmcli con down "CouchPotatoGM" 2>/dev/null || true
   nmcli con mod "couchpotato-Home" connection.autoconnect no 2>/dev/null || true
   # Don't hard disconnect if it would race badly; bring up home.
   nmcli con up "couchpotato-Home" ifname "$IFACE" 2>/dev/null || nmcli con up "couchpotato-Home" 2>/dev/null || true
@@ -240,10 +240,10 @@ wait_for_sta() {
 mode_ap() {
   local reason="${1:-manual}"
   log "Switching to AP mode ($reason)"
-  write_status "ap" "starting" "CouchPotato AP wird gestartet ($reason)" ""
+  write_status "ap" "starting" "CouchPotatoGM AP wird gestartet ($reason)" ""
   bring_up_ap
   sleep 2
-  write_status "ap" "active" "CouchPotato AP aktiv. Setup über WLAN 'CouchPotato' (Passwort: miaumiau), dann http://10.10.0.1/" ""
+  write_status "ap" "active" "CouchPotatoGM AP aktiv. Setup über WLAN 'CouchPotatoGM' (Passwort: couchcouch), dann http://10.10.0.1/" ""
   log "AP mode active"
 }
 
@@ -260,7 +260,7 @@ mode_sta() {
     return 0
   else
     log "STA connection to '$ssid' failed/timed out; falling back to AP"
-    write_status "sta" "failed" "Verbindung mit '$ssid' fehlgeschlagen. Fallback auf CouchPotato-AP." "$ssid"
+    write_status "sta" "failed" "Verbindung mit '$ssid' fehlgeschlagen. Fallback auf CouchPotatoGM-AP." "$ssid"
     mode_ap "fallback-nach-fehlversuch"
     return 1
   fi

@@ -138,6 +138,16 @@
       <p class="version-line"><button type="button" class="version-btn" id="versionBtn" aria-haspopup="dialog">Version: <span id="versionText">…</span></button></p>
     </header>
 
+    <div id="netBanner" class="panel" style="display:none;padding:12px 14px;margin-bottom:12px;">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:0;gap:10px;">
+        <div style="min-width:0">
+          <div style="font-weight:800" id="netBannerTitle">WLAN einrichten</div>
+          <div class="small muted" id="netBannerText">Verbinde die Konsole mit deinem Heimnetzwerk, um Updates zu laden.</div>
+        </div>
+        <a class="btn action" id="netBannerBtn" href="/admin/wifi.html" style="white-space:nowrap;">WLAN einrichten</a>
+      </div>
+    </div>
+
     <div class="section-head">
       <h2>Meine CPGM-Spiele</h2>
       <button type="button" class="plus-btn" id="addBtn" aria-expanded="false" aria-controls="installPanel" aria-label="Neues Spiel installieren" title="Neues Spiel installieren">+</button>
@@ -177,6 +187,7 @@ async function api(url, opts){
 
 let platformInfo = {version:'…', update_url:''};
 let appsCache = [];
+let homeNetwork = true; // im Zweifel erlauben; echter Status kommt vom Server
 
 function setVersion(v){ $('versionText').textContent = v || 'unbekannt'; }
 
@@ -188,6 +199,36 @@ async function loadPlatform(){
     setVersion(platformInfo.version);
   }catch(e){
     setVersion('unbekannt');
+  }
+}
+
+async function loadNetwork(){
+  try{
+    const data = await api('/api/wifi/status');
+    const st = (data && data.status) ? data.status : {};
+    const mode = String(st.mode || '').toLowerCase();
+    const state = String(st.state || '').toLowerCase();
+    // Heimnetz wenn STA verbunden. Wenn kein WLAN-Subsystem (Fehler/leer) nicht blockieren.
+    if(!data || data.error || !mode){
+      homeNetwork = true;
+      $('netBanner').style.display = 'none';
+      return;
+    }
+    homeNetwork = (mode === 'sta' && ['connected','active','online'].includes(state));
+    const banner = $('netBanner');
+    if(homeNetwork){
+      banner.style.display = 'none';
+    } else {
+      banner.style.display = '';
+      $('netBannerTitle').textContent = 'CouchPotatoGM-WLAN aktiv';
+      $('netBannerText').textContent = 'Du kannst direkt spielen. Für Updates/Downloads bitte Heimnetzwerk einrichten.';
+      $('netBannerBtn').textContent = 'WLAN einrichten';
+      $('netBannerBtn').href = '/admin/wifi.html';
+    }
+  }catch(e){
+    // Dev/ohne WLAN: nicht blockieren
+    homeNetwork = true;
+    $('netBanner').style.display = 'none';
   }
 }
 
@@ -282,16 +323,20 @@ function renderCatalog(){
     const id = String(item.id||'').toLowerCase();
     const inst = installed.get(id);
     const meta = [item.version ? ('Version ' + item.version) : '', inst ? ('installiert: ' + (inst.version||'?')) : ''].filter(Boolean).join(' · ');
+    const local = !!item.local_file;
+    const blocked = !homeNetwork && !local;
     const btnLabel = inst ? 'Neu installieren' : 'Installieren';
     const icon = item.icon ? esc(item.icon) + ' ' : '';
+    const hint = blocked ? `<div class="cmeta">Nur im Heimnetz verfügbar</div>` : '';
     return `<div class="catalog-item">
       <div style="min-width:0">
         <div class="cname">${icon}${esc(item.name || item.id || 'App')}</div>
         ${meta ? `<div class="cmeta">${esc(meta)}</div>` : ''}
         ${item.description ? `<div class="cdesc">${esc(item.description)}</div>` : ''}
+        ${hint}
       </div>
       <div class="cactions">
-        <button type="button" class="action" data-catalog-install="${esc(id)}">${btnLabel}</button>
+        <button type="button" class="action" data-catalog-install="${esc(id)}" ${blocked ? 'disabled title="Nur im Heimnetzwerk möglich"' : ''}>${btnLabel}</button>
       </div>
     </div>`;
   }).join('');
@@ -302,9 +347,13 @@ async function loadCatalog(){
   try{
     const data = await api('/api/catalog');
     catalogCache = (data && data.apps) ? data.apps : [];
+    if(typeof data.home_network === 'boolean') homeNetwork = data.home_network;
     renderCatalog();
     if(data && data.warning){
       $('catalogMsg').innerHTML = '<span class="muted">' + esc(data.warning) + '</span>';
+    }
+    if(!homeNetwork){
+      $('catalogMsg').innerHTML = '<span class="muted">Updates/Downloads nur im Heimnetzwerk. Lokale Spiele kannst du trotzdem installieren/spielen.</span>';
     }
     // Kacheln neu zeichnen, damit Katalog-Icons als Fallback greifen.
     if(appsCache.length){
@@ -450,6 +499,7 @@ $('addBtn').addEventListener('click', ()=>{
 
 $('versionBtn').addEventListener('click', showVersionInfo);
 loadPlatform();
+loadNetwork();
 loadApps();
 loadCatalog();
 </script>

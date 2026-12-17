@@ -664,10 +664,20 @@ def _local_zip_catalog():
     return out
 
 
+def _is_home_network():
+    # Heimnetz = STA verbunden. Ohne WLAN-Subsystem (Dev/PC) als verbunden behandeln.
+    if not os.path.exists(WIFI_HELPER) and not os.path.exists(WIFI_STATUS):
+        return True
+    st = _wifi_read_status()
+    mode = str(st.get("mode") or "").lower()
+    state = str(st.get("state") or "").lower()
+    return mode == "sta" and state in ("connected", "active", "online")
+
+
 def _get_catalog():
     url = _catalog_url()
     cat = None
-    if url:
+    if _is_home_network() and url:
         try:
             cat = _fetch_catalog_remote(url)
         except Exception:
@@ -687,6 +697,7 @@ def _get_catalog():
     cat["catalog_url"] = url
     cat["source"] = cat.get("source") or "local"
     cat["generated_at"] = _now_iso()
+    cat["home_network"] = _is_home_network()
     return cat
 
 
@@ -973,6 +984,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if not url:
             raise ValueError("URL fehlt")
+        if not _is_home_network():
+            raise ValueError("Updates/Downloads nur im Heimnetzwerk möglich. Bitte zuerst WLAN einrichten.")
         result = _install_from_url(url)
         self._send_json(200, result)
 
@@ -1220,6 +1233,9 @@ class Handler(BaseHTTPRequestHandler):
                 url = st.get("update_url")
                 if not url:
                     self._send_json(400, {"ok": False, "error": "Keine update_url im App-Manifest/Registry"})
+                    return
+                if not _is_home_network():
+                    self._send_json(403, {"ok": False, "error": "Updates nur im Heimnetzwerk möglich. Bitte zuerst WLAN einrichten."})
                     return
                 result = _install_from_url(url)
                 self._send_json(200, result)
