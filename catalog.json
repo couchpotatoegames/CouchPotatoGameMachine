@@ -7,6 +7,15 @@
       "version": "0.2.3",
       "download_url": "https://github.com/couchpotatoegames/MightyCats/releases/latest/download/mightycats-app.zip",
       "icon": "🐱"
+    },
+    {
+      "id": "wuerfel",
+      "name": "Würfel",
+      "description": "Würfeln mit 1–5 Würfeln: W6, W8 oder W10.",
+      "version": "1.0.0",
+      "download_url": "https://github.com/couchpotatoegames/Wuerfel/releases/latest/download/wuerfel-app.zip",
+      "icon": "🎲"
     }
   ]
 }
+

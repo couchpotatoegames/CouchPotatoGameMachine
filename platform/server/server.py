@@ -644,7 +644,7 @@ def _local_zip_catalog():
                             manifest_name = tops[0] + "/app.json"
                     if manifest_name:
                         manifest = json.loads(z.read(manifest_name).decode("utf-8-sig"))
-                        m = _normalize_manifest(manifest, item["name"])
+                        m = _validate_manifest(manifest, fallback_id=item["id"])
                         item["id"] = m["id"]
                         item["name"] = m["name"] or item["name"]
                         item["description"] = m["description"] or item["description"]
