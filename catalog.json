@@ -5,17 +5,24 @@
       "name": "MightyCats",
       "description": "Kämpfe mit lustigen Katzen gegeneinander. 3-6 Spieler empfohlen.",
       "version": "0.2.3",
-      "download_url": "https://github.com/couchpotatoegames/MightyCats/releases/latest/download/mightycats-app.zip",
+      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/MightyCats/main/mightycats-app.zip",
       "icon": "🐱"
     },
     {
       "id": "wuerfel",
       "name": "Würfel",
-      "description": "Würfeln mit 1–5 Würfeln: W6, W8, W10 oder W12.",
-      "version": "1.2.11",
+      "description": "Würfeln mit 1–6 Würfeln: W6, W8, W10, W12 oder Münze.",
+      "version": "1.3.0",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Wuerfel/main/wuerfel-app.zip",
       "icon": "🎲"
+    },
+    {
+      "id": "hangman",
+      "name": "Hangman",
+      "description": "Einfaches Hangman-Spiel mit 1000 deutschen Wörtern in 3 Schwierigkeitsstufen.",
+      "version": "1.0.0",
+      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Hangman/main/hangman-app.zip",
+      "icon": "🪢"
     }
   ]
 }
-
