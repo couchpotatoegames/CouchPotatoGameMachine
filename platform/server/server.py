@@ -542,7 +542,7 @@ def _platform_update_url():
     return _read_first_text(candidates, "")
 
 
-DEFAULT_CATALOG_URL = "https://raw.githubusercontent.com/couchpotatoegames/CouchPotatoGameMachine/main/catalog.json"
+DEFAULT_CATALOG_URL = "https://raw.githubusercontent.com/couchpotatoegames/CouchPotatoGameMachine/master/catalog.json"
 
 
 def _catalog_url():
