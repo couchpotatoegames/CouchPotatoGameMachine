@@ -1,4 +1,4 @@
-﻿#!/bin/sh
+#!/bin/sh
 set -eu
 EPOCH="${1:-}"
 case "$EPOCH" in

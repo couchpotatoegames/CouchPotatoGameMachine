@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 DATA_DIR="/var/lib/couchpotato"
@@ -15,10 +15,12 @@ HOME_CONN="$NM_CONN_DIR/couchpotato-Home.nmconnection"
 IFACE="wlan0"
 CONNECT_TIMEOUT="${COUCHPOTATO_WIFI_TIMEOUT:-90}"
 LOG_TAG="couchpotato-wifi"
+BOOT_LOG="/boot/firmware/couchpotato-wifi.log"
 
-log() { logger -t "$LOG_TAG" -- "$*" 2>/dev/null || true; echo "[$LOG_TAG] $*"; }
+log() { logger -t "$LOG_TAG" -- "$*" 2>/dev/null || true; echo "[$LOG_TAG] $*"; echo "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date) [$LOG_TAG] $*" >> "$BOOT_LOG" 2>/dev/null || true; }
 
-mkdir -p "$WIFI_DIR" "$RUNTIME_DIR"
+mkdir -p "$RUNTIME_DIR" 2>/dev/null || true
+mkdir -p "$WIFI_DIR" 2>/dev/null || true
 chown 1000:1000 "$WIFI_DIR" 2>/dev/null || true
 chmod 700 "$WIFI_DIR" 2>/dev/null || true
 
@@ -51,7 +53,6 @@ write_status() {
   python3 - "$STATUS" "$RUNTIME_STATUS" "$mode" "$state" "$message" "$ssid" <<'PY'
 import json,sys,os,time
 status_path,runtime_path,mode,state,message,ssid=sys.argv[1:7]
-# gather ips
 def ips():
     import subprocess
     res={"wlan0":"","eth0":""}
@@ -73,21 +74,17 @@ data={
   "ips":ips(),
   "updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
 }
-os.makedirs(os.path.dirname(status_path), exist_ok=True)
-os.makedirs(os.path.dirname(runtime_path), exist_ok=True)
-txt=json.dumps(data, ensure_ascii=False, indent=2)
-open(status_path,'w').write(txt+'\n')
-open(runtime_path,'w').write(txt+'\n')
-try: os.chmod(status_path,0o644)
-except Exception: pass
-try: os.chmod(runtime_path,0o644)
-except Exception: pass
+for p in (runtime_path, status_path):
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p,'w').write(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+        os.chmod(p,0o644)
+    except Exception:
+        pass
 PY
 }
 
-has_force_ap() {
-  [[ -f "$BOOT_FORCE_AP1" || -f "$BOOT_FORCE_AP2" ]]
-}
+has_force_ap() { [[ -f "$BOOT_FORCE_AP1" || -f "$BOOT_FORCE_AP2" ]]; }
 
 clear_force_ap() {
   local f
@@ -115,11 +112,88 @@ if os.path.exists(path):
     try: d=json.load(open(path))
     except Exception: d={}
 d['enabled']=False
-d['disabled_at']=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+d['disabled_at']=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
 os.makedirs(os.path.dirname(path), exist_ok=True)
 open(path,'w').write(json.dumps(d, ensure_ascii=False, indent=2)+'\n')
 os.chmod(path,0o600)
 PY
+}
+
+wait_for_iface() {
+  local i
+  for i in $(seq 1 30); do
+    if ip link show "$IFACE" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+wait_for_nm() {
+  local i
+  for i in $(seq 1 30); do
+    if nmcli -t -f RUNNING general status 2>/dev/null | grep -q '^running'; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+ensure_ap_connection() {
+  if [[ ! -f "$AP_CONN" ]]; then
+    log "AP connection missing, creating $AP_CONN"
+    cat > "$AP_CONN" <<'EOF'
+[connection]
+id=CouchPotatoGM
+type=wifi
+interface-name=wlan0
+autoconnect=true
+autoconnect-priority=100
+
+[wifi]
+mode=ap
+ssid=CouchPotatoGM
+band=bg
+channel=6
+
+[wifi-security]
+key-mgmt=wpa-psk
+psk=couchcouch
+
+[ipv4]
+method=shared
+address1=10.10.0.1/24
+
+[ipv6]
+method=ignore
+EOF
+    chmod 600 "$AP_CONN"
+  fi
+}
+
+nm_reload() { nmcli con reload 2>/dev/null || true; }
+
+bring_up_ap() {
+  ensure_ap_connection
+  rfkill unblock wifi 2>/dev/null || true
+  rfkill unblock all 2>/dev/null || true
+  nm_reload
+  nmcli radio wifi on 2>/dev/null || true
+  nmcli dev set "$IFACE" managed yes 2>/dev/null || true
+  nmcli con mod "CouchPotatoGM" connection.autoconnect yes 2>/dev/null || true
+  nmcli con mod "couchpotato-Home" connection.autoconnect no 2>/dev/null || true
+  nmcli con down "couchpotato-Home" 2>/dev/null || true
+  nmcli con down "CouchPotatoGM" 2>/dev/null || true
+  sleep 1
+  nmcli con up "CouchPotatoGM" ifname "$IFACE" 2>/dev/null || nmcli con up "CouchPotatoGM" 2>/dev/null || true
+}
+
+is_ap_active() {
+  nmcli -t -f NAME,TYPE,DEVICE con show --active 2>/dev/null | grep -q '^CouchPotatoGM:802-11-wireless:' && return 0
+  nmcli -t -f NAME,DEVICE con show --active 2>/dev/null | grep -q '^CouchPotatoGM:' && return 0
+  return 1
 }
 
 write_home_connection() {
@@ -127,7 +201,6 @@ write_home_connection() {
   python3 - "$HOME_CONN" "$ssid" "$psk" <<'PY'
 import sys,os
 path,ssid,psk=sys.argv[1:4]
-# NM keyfile format; escape minimal special chars in values
 def esc(v):
     return v.replace('\\','\\\\').replace('\n','\\n')
 content = f"""[connection]
@@ -158,61 +231,13 @@ os.chmod(path,0o600)
 PY
 }
 
-ensure_ap_connection() {
-  # Keep baked AP connection present; if missing (shouldn't happen) recreate minimally.
-  if [[ ! -f "$AP_CONN" ]]; then
-    cat > "$AP_CONN" <<'EOF'
-[connection]
-id=CouchPotatoGM
-type=wifi
-interface-name=wlan0
-autoconnect=false
-autoconnect-priority=100
-
-[wifi]
-mode=ap
-ssid=CouchPotatoGM
-band=bg
-channel=6
-
-[wifi-security]
-key-mgmt=wpa-psk
-psk=couchcouch
-
-[ipv4]
-method=shared
-address1=10.10.0.1/24
-
-[ipv6]
-method=ignore
-EOF
-    chmod 600 "$AP_CONN"
-  fi
-}
-
-nm_reload() {
-  nmcli con reload 2>/dev/null || true
-}
-
-bring_up_ap() {
-  ensure_ap_connection
-  nm_reload
-  nmcli con mod "CouchPotatoGM" connection.autoconnect yes 2>/dev/null || true
-  nmcli con mod "couchpotato-Home" connection.autoconnect no 2>/dev/null || true
-  nmcli con down "couchpotato-Home" 2>/dev/null || true
-  # bring AP up (may already be up)
-  nmcli con up "CouchPotatoGM" ifname "$IFACE" 2>/dev/null || nmcli con up "CouchPotatoGM" 2>/dev/null || true
-}
-
 bring_up_sta() {
   local ssid="$1" psk="$2"
   write_home_connection "$ssid" "$psk"
   nm_reload
-  # Prevent AP from fighting STA on single-radio devices.
   nmcli con mod "CouchPotatoGM" connection.autoconnect no 2>/dev/null || true
   nmcli con down "CouchPotatoGM" 2>/dev/null || true
   nmcli con mod "couchpotato-Home" connection.autoconnect no 2>/dev/null || true
-  # Don't hard disconnect if it would race badly; bring up home.
   nmcli con up "couchpotato-Home" ifname "$IFACE" 2>/dev/null || nmcli con up "couchpotato-Home" 2>/dev/null || true
 }
 
@@ -221,7 +246,6 @@ is_sta_connected() {
   local active
   active=$(nmcli -t -f NAME,TYPE,DEVICE con show --active 2>/dev/null || true)
   echo "$active" | grep -q '^couchpotato-Home:' || return 1
-  # also verify device has an ipv4 address
   ip -4 -o addr show dev "$IFACE" 2>/dev/null | grep -q 'inet ' || return 1
   return 0
 }
@@ -238,13 +262,34 @@ wait_for_sta() {
 }
 
 mode_ap() {
-  local reason="${1:-manual}"
+  local reason="${1:-manual}" i
   log "Switching to AP mode ($reason)"
   write_status "ap" "starting" "CouchPotatoGM AP wird gestartet ($reason)" ""
-  bring_up_ap
-  sleep 2
-  write_status "ap" "active" "CouchPotatoGM AP aktiv. Setup über WLAN 'CouchPotatoGM' (Passwort: couchcouch), dann http://10.10.0.1/" ""
-  log "AP mode active"
+
+  if ! wait_for_nm; then
+    log "NetworkManager not ready"
+    write_status "ap" "error" "NetworkManager nicht bereit." ""
+  fi
+  if ! wait_for_iface; then
+    log "Interface $IFACE not found"
+  fi
+
+  for i in $(seq 1 5); do
+    bring_up_ap
+    sleep 3
+    if is_ap_active; then
+      write_status "ap" "active" "CouchPotatoGM AP aktiv. Setup ueber WLAN 'CouchPotatoGM' (Passwort: couchcouch), dann http://10.10.0.1/" ""
+      log "AP mode active (attempt $i)"
+      return 0
+    fi
+    log "AP not active yet (attempt $i), retrying..."
+    nmcli con reload 2>/dev/null || true
+    sleep 2
+  done
+
+  write_status "ap" "starting" "AP-Start versucht, aber noch nicht bestaetigt aktiv. SSID: CouchPotatoGM" ""
+  log "AP bring-up finished without confirmed active state"
+  return 0
 }
 
 mode_sta() {
@@ -267,7 +312,6 @@ mode_sta() {
 }
 
 cmd_auto() {
-  # Wait a bit for NM / devices
   sleep 2
   if has_force_ap; then
     log "force-ap marker found on boot partition"
@@ -284,7 +328,6 @@ cmd_auto() {
 }
 
 cmd_apply() {
-  # Called after web UI saved config
   sleep 1
   if config_enabled; then
     mode_sta || true
@@ -294,47 +337,32 @@ cmd_apply() {
 }
 
 cmd_status() {
-  if [[ -f "$RUNTIME_STATUS" ]]; then
-    cat "$RUNTIME_STATUS"
-  elif [[ -f "$STATUS" ]]; then
-    cat "$STATUS"
-  else
-    echo '{"mode":"unknown","state":"unknown","message":"kein Status"}'
-  fi
+  if [[ -f "$RUNTIME_STATUS" ]]; then cat "$RUNTIME_STATUS";
+  elif [[ -f "$STATUS" ]]; then cat "$STATUS";
+  else echo '{"mode":"unknown","state":"unknown","message":"kein Status"}'; fi
 }
 
 cmd_scan() {
   python3 - <<'PY'
-import subprocess, json, sys
-# Best effort scan. May fail while in AP mode on some chipsets.
+import subprocess, json
 try:
     subprocess.run(["nmcli","dev","wifi","rescan"],capture_output=True,text=True,timeout=15)
 except Exception:
     pass
 try:
-    r=subprocess.run(["nmcli","-t","-f","SSID,SIGNAL,SECURITY,IN-USE","dev","wifi","list"],
-                     capture_output=True,text=True,timeout=20)
-    nets=[]
-    seen=set()
+    r=subprocess.run(["nmcli","-t","-f","SSID,SIGNAL,SECURITY,IN-USE","dev","wifi","list"],capture_output=True,text=True,timeout=20)
+    nets=[]; seen=set()
     for line in r.stdout.splitlines():
-        # nmcli -t escapes ':' as \: and \ as \\
-        parts=[]
-        cur=''; esc=False
+        parts=[]; cur=''; esc=False
         for ch in line:
-            if esc:
-                cur+=ch; esc=False
-            elif ch=='\\':
-                esc=True
-            elif ch==':':
-                parts.append(cur); cur=''
-            else:
-                cur+=ch
+            if esc: cur+=ch; esc=False
+            elif ch=='\\': esc=True
+            elif ch==':': parts.append(cur); cur=''
+            else: cur+=ch
         parts.append(cur)
-        if len(parts) < 4:
-            continue
+        if len(parts) < 4: continue
         ssid, signal, sec, inuse = parts[0], parts[1], parts[2], parts[3]
-        if not ssid or ssid in seen:
-            continue
+        if not ssid or ssid in seen: continue
         seen.add(ssid)
         try: signal_i=int(signal)
         except Exception: signal_i=0
@@ -354,4 +382,3 @@ case "${1:-auto}" in
   scan) cmd_scan ;;
   *) echo "Usage: $0 {auto|apply|ap|status|scan}" >&2; exit 2 ;;
 esac
-

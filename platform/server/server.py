@@ -909,7 +909,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
-    def _serve_file(self, fs_path, download_name=None):
+    def _serve_file(self, fs_path, download_name=None, inject_html=None):
         if not os.path.isfile(fs_path):
             self._send_text(404, "Not found")
             return
@@ -935,6 +935,21 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             self._send_text(500, "Fehler beim Lesen")
             return
+        if inject_html and ctype.startswith("text/html"):
+            try:
+                html = data.decode("utf-8", errors="replace")
+                marker = inject_html.encode("utf-8")
+                if b"cpgm-home-btn" not in data:
+                    snippet = inject_html
+                    lower = html.lower()
+                    idx = lower.rfind("</body>")
+                    if idx != -1:
+                        html = html[:idx] + snippet + html[idx:]
+                    else:
+                        html = html + snippet
+                    data = html.encode("utf-8")
+            except Exception:
+                pass
         headers = {}
         if download_name:
             headers["Content-Disposition"] = f'attachment; filename="{download_name}"'
@@ -986,7 +1001,14 @@ class Handler(BaseHTTPRequestHandler):
             if not os.path.exists(fs):
                 self._send_text(404, "Not found")
                 return
-        self._serve_file(fs)
+        home_btn = (
+            '<a id="cpgm-home-btn" href="/" aria-label="Zurück zur CouchPotatoGameMachine" title="Zurück zur CouchPotatoGameMachine" '
+            'style="position:fixed;top:10px;left:10px;z-index:2147483647;width:42px;height:42px;border-radius:12px;'
+            'display:flex;align-items:center;justify-content:center;background:rgba(255,247,239,.96);color:#7a4a22;'
+            'border:1px solid #ecdccc;box-shadow:0 4px 14px rgba(0,0,0,.18);text-decoration:none;font:700 20px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;'
+            '-webkit-tap-highlight-color:transparent;">&#8962;</a>'
+        )
+        self._serve_file(fs, inject_html=home_btn)
 
     def _handle_apps_list(self):
         self._send_json(200, {"ok": True, "apps": _list_apps()})

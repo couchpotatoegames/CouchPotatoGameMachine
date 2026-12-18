@@ -1,4 +1,4 @@
-﻿[Unit]
+[Unit]
 Description=CouchPotato restore last known time
 After=local-fs.target
 Wants=local-fs.target

@@ -1,4 +1,4 @@
-﻿[Unit]
+[Unit]
 Description=CouchPotato Wi-Fi unblock/regdom
 Before=NetworkManager.service
 DefaultDependencies=no

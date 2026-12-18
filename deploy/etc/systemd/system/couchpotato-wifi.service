@@ -1,13 +1,13 @@
-﻿[Unit]
+[Unit]
 Description=CouchPotato WiFi mode (AP setup / Home WLAN)
-After=NetworkManager.service
+After=NetworkManager.service local-fs.target
 Wants=NetworkManager.service
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/couchpotato-wifi.sh auto
 RemainAfterExit=yes
-TimeoutStartSec=150
+TimeoutStartSec=180
 
 [Install]
 WantedBy=multi-user.target

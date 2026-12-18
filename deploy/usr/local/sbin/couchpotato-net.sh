@@ -1,4 +1,4 @@
-﻿#!/bin/sh
+#!/bin/sh
 set -eu
 if command -v nft >/dev/null 2>&1; then
   nft list table ip couchpotato >/dev/null 2>&1 || nft add table ip couchpotato

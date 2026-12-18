@@ -1,4 +1,4 @@
-﻿#!/bin/sh
+#!/bin/sh
 set -eu
 command -v rfkill >/dev/null 2>&1 && rfkill unblock wifi || true
 command -v rfkill >/dev/null 2>&1 && rfkill unblock all || true

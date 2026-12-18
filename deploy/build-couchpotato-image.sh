@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 # Build a finished CouchPotatoGameMachine Raspberry Pi image (Pi Zero W / armhf).
@@ -196,6 +196,7 @@ install -d "$ROOT/usr/local/sbin" "$ROOT/etc/systemd/system" "$ROOT/etc/sudoers.
 cp "$PLATFORM_SRC/deploy/etc/systemd/system/"*.service "$ROOT/etc/systemd/system/"
 cp "$PLATFORM_SRC/deploy/usr/local/sbin/"* "$ROOT/usr/local/sbin/"
 chmod +x "$ROOT/usr/local/sbin/"couchpotato-*.sh
+chmod +x "$ROOT/usr/local/sbin/"couchpotato-ble.py 2>/dev/null || true
 cp "$PLATFORM_SRC/deploy/etc/sudoers.d/"* "$ROOT/etc/sudoers.d/"
 chmod 0440 "$ROOT/etc/sudoers.d/"couchpotato-*
 
@@ -205,11 +206,16 @@ ln -sf /etc/systemd/system/couchpotato-wifi-unblock.service "$ROOT/etc/systemd/s
 ln -sf /etc/systemd/system/couchpotato-wifi.service "$ROOT/etc/systemd/system/multi-user.target.wants/couchpotato-wifi.service"
 ln -sf /etc/systemd/system/couchpotato-time-restore.service "$ROOT/etc/systemd/system/multi-user.target.wants/couchpotato-time-restore.service"
 
+# BLE provisioning (optional, enabled by default)
+ln -sf /etc/systemd/system/couchpotato-ble.service "$ROOT/etc/systemd/system/multi-user.target.wants/couchpotato-ble.service" 2>/dev/null || true
+ln -sf /lib/systemd/system/bluetooth.service "$ROOT/etc/systemd/system/multi-user.target.wants/bluetooth.service" 2>/dev/null || \
+ln -sf /usr/lib/systemd/system/bluetooth.service "$ROOT/etc/systemd/system/multi-user.target.wants/bluetooth.service" 2>/dev/null || true
+
 log "Configuring NetworkManager AP (CouchPotato)..."
 mkdir -p "$ROOT/etc/NetworkManager/system-connections" "$ROOT/etc/NetworkManager/dnsmasq-shared.d" "$ROOT/etc/NetworkManager/conf.d"
 cat > "$ROOT/etc/NetworkManager/system-connections/CouchPotato.nmconnection" <<'EOF'
 [connection]
-id=CouchPotatoGMGM
+id=CouchPotatoGM
 type=wifi
 interface-name=wlan0
 autoconnect=true
@@ -217,7 +223,7 @@ autoconnect-priority=100
 
 [wifi]
 mode=ap
-ssid=CouchPotatoGMGMGMGM
+ssid=CouchPotatoGMGM
 band=bg
 channel=6
 
@@ -542,6 +548,16 @@ PY
 fi
 umount "$WORK/data"
 
+log "Installing BLE provisioning dependency (best effort)..."
+# bluez_peripheral is needed by couchpotato-ble.py; install into image if possible.
+if command -v chroot >/dev/null 2>&1; then
+  cp /etc/resolv.conf "$ROOT/etc/resolv.conf.bak" 2>/dev/null || true
+  cp /etc/resolv.conf "$ROOT/etc/resolv.conf" 2>/dev/null || true
+  chroot "$ROOT" /bin/bash -lc "apt-get update >/tmp/ble-apt.log 2>&1 && apt-get install -y python3-pip bluez >/tmp/ble-apt2.log 2>&1 && pip3 install --break-system-packages bluez-peripheral >/tmp/ble-pip.log 2>&1" || \
+    log "BLE dependency install skipped/failed (install manually on device: pip3 install bluez-peripheral)"
+  if [[ -f "$ROOT/etc/resolv.conf.bak" ]]; then mv -f "$ROOT/etc/resolv.conf.bak" "$ROOT/etc/resolv.conf"; else rm -f "$ROOT/etc/resolv.conf"; fi
+fi
+
 log "Writing release/start info..."
 PLAT_VER=$(cat "$PLATFORM_SRC/VERSION" 2>/dev/null || echo "unknown")
 cat > "$ROOT/etc/couchpotato-release" <<EOF
@@ -571,7 +587,7 @@ VARIANTE B - Im Heimnetz (Pi per LAN-Kabel am Router):
   Browser oeffnen:     http://couchpotato.local/
 
 HEIM-WLAN EINRICHTEN (ohne LAN-Kabel):
-  1. Mit WLAN "CouchPotato" verbinden.
+  1. Mit WLAN "CouchPotatoGM" verbinden.
   2. http://couchpotato/admin/wifi.html oeffnen.
   3. Heim-WLAN auswaehlen/eingeben, Passwort speichern.
   4. Danach ins Heim-WLAN wechseln und http://couchpotato.local/ oeffnen.

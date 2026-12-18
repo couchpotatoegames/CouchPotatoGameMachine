@@ -99,6 +99,17 @@
       </div>
       <div id="resetMsg" style="margin-top:10px;"></div>
     </div>
+
+    <div class="card">
+      <h2>Bluetooth-Setup (BLE)</h2>
+      <p class="muted small">Alternative Einrichtung per Bluetooth LE. Funktioniert in Chrome/Edge mit Web Bluetooth (sicherer Kontext erforderlich: HTTPS oder localhost).</p>
+      <div class="row" style="margin-top:10px;">
+        <button class="secondary" id="bleConnectBtn" type="button">Per Bluetooth verbinden</button>
+        <button class="secondary" id="bleApplyBtn" type="button">WLAN-Daten per BLE senden</button>
+      </div>
+      <div id="bleMsg" style="margin-top:10px;" class="status">Noch nicht verbunden.</div>
+      <p class="muted small">Hinweis: Auf dem Pi muss <code>couchpotato-ble.service</code> laufen. Web Bluetooth wird auf normalem <code>http://</code>-Seitenzugriff oft blockiert.</p>
+    </div>
   </div>
 
 <script>
@@ -226,10 +237,64 @@ async function resetWifi() {
   }
 }
 
+// BLE provisioning (Web Bluetooth)
+const BLE_SERVICE = '7b6f1a20-6c2b-4d8f-9a31-5d8f2c9a1000';
+const BLE_SSID = '7b6f1a20-6c2b-4d8f-9a31-5d8f2c9a1001';
+const BLE_PSK  = '7b6f1a20-6c2b-4d8f-9a31-5d8f2c9a1002';
+const BLE_CMD  = '7b6f1a20-6c2b-4d8f-9a31-5d8f2c9a1003';
+const BLE_STATUS = '7b6f1a20-6c2b-4d8f-9a31-5d8f2c9a1004';
+let bleDevice = null, bleServer = null, bleService = null;
+
+function bleSet(msg, isErr){ const el=$('bleMsg'); el.textContent=msg; el.style.color = isErr ? '#d64545' : ''; }
+
+async function bleConnect(){
+  try {
+    if (!navigator.bluetooth) { bleSet('Web Bluetooth wird von diesem Browser hier nicht unterstützt.', true); return; }
+    bleSet('Suche CouchPotatoGM per Bluetooth...');
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'CouchPotato' }],
+      optionalServices: [BLE_SERVICE]
+    });
+    bleServer = await bleDevice.gatt.connect();
+    bleService = await bleServer.getPrimaryService(BLE_SERVICE);
+    const stChar = await bleService.getCharacteristic(BLE_STATUS);
+    const val = await stChar.readValue();
+    const txt = new TextDecoder().decode(val);
+    bleSet('Verbunden mit ' + (bleDevice.name || 'CouchPotato') + '. Status: ' + txt);
+  } catch(e) {
+    bleSet('BLE-Verbindung fehlgeschlagen: ' + e, true);
+  }
+}
+
+async function bleApply(){
+  try {
+    if (!bleService) { await bleConnect(); if (!bleService) return; }
+    const ssid = $('ssid').value.trim();
+    const psk = $('psk').value;
+    if (!ssid) { bleSet('Bitte zuerst SSID eingeben.', true); return; }
+    if (psk && (psk.length < 8 || psk.length > 63)) { bleSet('Passwort muss 8-63 Zeichen haben.', true); return; }
+    bleSet('Sende WLAN-Daten per BLE...');
+    const enc = new TextEncoder();
+    const ssidChar = await bleService.getCharacteristic(BLE_SSID);
+    await ssidChar.writeValue(enc.encode(ssid));
+    const pskChar = await bleService.getCharacteristic(BLE_PSK);
+    await pskChar.writeValue(enc.encode(psk));
+    const cmdChar = await bleService.getCharacteristic(BLE_CMD);
+    await cmdChar.writeValue(enc.encode('apply'));
+    bleSet('Gesendet. Der Pi versucht jetzt, sich mit "' + ssid + '" zu verbinden. (BLE-Verbindung kann dabei abbrechen.)');
+  } catch(e) {
+    bleSet('BLE-Senden fehlgeschlagen: ' + e, true);
+  }
+}
+
 $('refreshBtn').addEventListener('click', loadStatus);
 $('scanBtn').addEventListener('click', scan);
 $('connectBtn').addEventListener('click', connect);
 $('resetBtn').addEventListener('click', resetWifi);
+const bleConnectBtn = $('bleConnectBtn');
+const bleApplyBtn = $('bleApplyBtn');
+if (bleConnectBtn) bleConnectBtn.addEventListener('click', bleConnect);
+if (bleApplyBtn) bleApplyBtn.addEventListener('click', bleApply);
 loadStatus();
 </script>
 </body>

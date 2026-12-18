@@ -1,4 +1,4 @@
-﻿[Unit]
+[Unit]
 Description=CouchPotatoGameMachine server
 After=network.target NetworkManager.service
 Wants=network.target

@@ -1,4 +1,4 @@
-﻿#!/bin/sh
+#!/bin/sh
 set -eu
 FILE="/var/lib/couchpotato/last-time"
 [ -r "$FILE" ] || exit 0

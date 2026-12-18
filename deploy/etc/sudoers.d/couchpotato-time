@@ -1,1 +1,1 @@
-﻿pi ALL=(root) NOPASSWD: /usr/local/sbin/couchpotato-set-time.sh
+pi ALL=(root) NOPASSWD: /usr/local/sbin/couchpotato-set-time.sh
