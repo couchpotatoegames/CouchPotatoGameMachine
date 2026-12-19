@@ -1,7 +1,7 @@
 {
   "name": "CouchPotatoGameMachine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "url": "https://github.com/couchpotatoegames/CouchPotatoGameMachine/releases/latest/download/couchpotato-platform.zip",
-  "sha256": "0f5d32862847a6c4413a3f0b81b48e7adc24e031ff980aeaa736a8a5e512a56e",
+  "sha256": "f954a41475f35510e9936b95d69e2d7a38dbc5d8e82365a19050fadaca34da39",
   "file": "couchpotato-platform.zip"
 }

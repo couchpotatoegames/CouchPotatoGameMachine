@@ -10,7 +10,13 @@
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#fff7ef,#fff);color:var(--ink)}
     .wrap{max-width:980px;margin:0 auto;padding:14px 16px 24px}
     .hero{padding:18px 12px 10px;text-align:center}
-    .logo{width:min(220px,72vw);height:auto;display:block;margin:0 auto 8px}
+    .couch-stage{position:relative;width:min(240px,78vw);margin:0 auto 8px}
+    .logo{width:100%;height:auto;display:block}
+    .couch-items{position:absolute;inset:0;pointer-events:none}
+    .couch-item{position:absolute;transform:translate(-50%,-100%);line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.18));display:flex;align-items:center;justify-content:center}
+    .couch-item img{display:block;width:100%;height:100%;object-fit:contain}
+    .couch-item.emoji{transform:translate(-50%,-100%)}
+    .couch-item.on-floor{filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
     .wordmark{margin:0;font-size:clamp(1.5rem,5.8vw,2.2rem);line-height:1.05;letter-spacing:.01em;overflow-wrap:anywhere}
     .wordmark .couch{color:#7a93be}.wordmark .potato{color:#d07a3a}
     .tagline{margin:8px 0 6px;color:var(--muted);font-size:1rem}
@@ -97,7 +103,8 @@
 <body>
   <div class="wrap">
     <header class="hero">
-      <svg class="logo" viewBox="0 0 260 170" role="img" aria-label="CouchPotato Logo: eine Kartoffel sitzt auf dem Sofa">
+      <div class="couch-stage">
+      <svg class="logo" viewBox="0 0 260 210" role="img" aria-label="CouchPotato Logo: eine Kartoffel sitzt auf dem Sofa">
         <defs>
           <linearGradient id="potatoG" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stop-color="#e7bf86"/>
@@ -108,6 +115,9 @@
             <stop offset="100%" stop-color="#6f8fbe"/>
           </linearGradient>
         </defs>
+        <!-- floor -->
+        <ellipse cx="130" cy="188" rx="118" ry="14" fill="#eadfce" opacity=".7"/>
+        <ellipse cx="130" cy="186" rx="96" ry="8" fill="#e2d2bc" opacity=".45"/>
         <!-- couch -->
         <rect x="28" y="78" rx="18" ry="18" width="204" height="58" fill="url(#couchG)"/>
         <rect x="48" y="52" rx="16" ry="16" width="164" height="54" fill="#8aa7d3"/>
@@ -133,6 +143,8 @@
         <path d="M92 78 C78 84, 72 94, 78 102" fill="none" stroke="#b07a45" stroke-width="4" stroke-linecap="round"/>
         <path d="M168 78 C182 84, 188 94, 182 102" fill="none" stroke="#b07a45" stroke-width="4" stroke-linecap="round"/>
       </svg>
+      <div class="couch-items" id="couchItems" aria-hidden="true"></div>
+      </div>
       <h1 class="wordmark"><span class="couch">Couch</span><span class="potato">Potato</span><span class="couch">GM</span></h1>
       <p class="tagline">Die kleine Konsole für Couchpotatoes</p>
       <p class="version-line"><button type="button" class="version-btn" id="versionBtn" aria-haspopup="dialog">Version: <span id="versionText">…</span></button></p>
@@ -327,9 +339,75 @@ async function doPlatformUpdate(){
   }
 }
 
+function renderIcon(icon, appId){
+  const v = String(icon || '').trim();
+  if(!v) return '🎮';
+  if(/\.(svg|png|jpe?g|webp|gif)$/i.test(v) || v.startsWith('/') || /^https?:\/\//i.test(v)){
+    const src = (/^https?:\/\//i.test(v) || v.startsWith('/')) ? v : `/apps/${encodeURIComponent(String(appId||''))}/${v.split('/').map(encodeURIComponent).join('/')}`;
+    return `<img src="${esc(src)}" alt="" style="width:1em;height:1em;vertical-align:-.1em;object-fit:contain">`;
+  }
+  return esc(v);
+}
+
+function couchIconMarkup(icon, appId){
+  const v = String(icon || '').trim();
+  if(!v) return { html: '🎮', isImage: false };
+  if(/\.(svg|png|jpe?g|webp|gif)$/i.test(v) || v.startsWith('/') || /^https?:\/\//i.test(v)){
+    const src = (/^https?:\/\//i.test(v) || v.startsWith('/')) ? v : `/apps/${encodeURIComponent(String(appId||''))}/${v.split('/').map(encodeURIComponent).join('/')}`;
+    return { html: `<img src="${esc(src)}" alt="" draggable="false">`, isImage: true };
+  }
+  return { html: esc(v), isImage: false };
+}
+
+function renderCouchItems(){
+  const el = document.getElementById('couchItems');
+  if(!el) return;
+  const apps = Array.isArray(appsCache) ? appsCache : [];
+  if(!apps.length){ el.innerHTML = ''; return; }
+
+  const couchSlots = [
+    {x:27, y:56, size:30},
+    {x:73, y:56, size:30},
+    {x:15, y:60, size:28},
+    {x:85, y:60, size:28},
+  ];
+  const floorSlots = [
+    {x:18, y:92, size:24},
+    {x:34, y:94, size:24},
+    {x:50, y:95, size:24},
+    {x:66, y:94, size:24},
+    {x:82, y:92, size:24},
+    {x:26, y:99, size:22},
+    {x:42, y:100, size:22},
+    {x:58, y:100, size:22},
+    {x:74, y:99, size:22},
+  ];
+  // Bei vielen Spielen etwas kleiner, damit es passt.
+  const shrink = apps.length > 7 ? 0.88 : (apps.length > 4 ? 0.94 : 1);
+  const slots = couchSlots.concat(floorSlots);
+
+  el.innerHTML = apps.map((app, i) => {
+    const slot = slots[i] || {
+      // Fallback: weitere Spiele dicht nebeneinander auf dem Boden verteilen
+      x: 10 + ((i - slots.length) % 8) * 11,
+      y: 100,
+      size: 20
+    };
+    const onFloor = i >= couchSlots.length;
+    const size = Math.round(slot.size * shrink);
+    const iconRaw = app.icon || ((catalogCache||[]).find(a => String(a.id||'').toLowerCase() === String(app.id||'').toLowerCase()) || {}).icon || '🎮';
+    const icon = couchIconMarkup(iconRaw, app.id);
+    const label = esc(app.name || app.id || 'Spiel');
+    const cls = 'couch-item' + (onFloor ? ' on-floor' : '') + (icon.isImage ? '' : ' emoji');
+    const font = icon.isImage ? '' : `font-size:${size}px;`;
+    return `<div class="${cls}" style="left:${slot.x}%;top:${slot.y}%;width:${size}px;height:${size}px;${font}" title="${label}">${icon.html}</div>`;
+  }).join('');
+}
+
 function appTile(app){
   const catalogMatch = catalogCache.find(a => String(a.id||'').toLowerCase() === String(app.id||'').toLowerCase());
-  const icon = app.icon ? esc(app.icon) : (catalogMatch && catalogMatch.icon ? esc(catalogMatch.icon) : '🎮');
+  const iconRaw = app.icon || (catalogMatch && catalogMatch.icon) || '🎮';
+  const icon = renderIcon(iconRaw, app.id);
   const desc = app.description ? `<div class="desc">${esc(app.description)}</div>` : `<div class="desc muted">Bereit zum Spielen.</div>`;
   return `<button type="button" class="tile" data-app-id="${esc(app.id)}" aria-label="${esc(app.name||app.id)} starten" aria-haspopup="dialog">
     <div>
@@ -392,6 +470,7 @@ async function loadCatalog(){
       $('apps').innerHTML = appsCache.map(appTile).join('');
       $('apps').querySelectorAll('.tile[data-app-id]').forEach(bindTile);
     }
+    renderCouchItems();
   }catch(e){
     catalogCache = [];
     $('catalog').innerHTML = '<div class="catalog-empty"><span class="err">Katalog konnte nicht geladen werden.</span></div>';
@@ -428,11 +507,13 @@ async function loadApps(){
     appsCache = data.apps || [];
     if(!appsCache.length){
       $('apps').innerHTML = '<div class="empty">Noch keine Spiele installiert.<br><span class="small">Tippe auf <b>+</b>, um ein Spiel zu installieren.</span></div>';
+      renderCouchItems();
       renderCatalog();
       return;
     }
     $('apps').innerHTML = appsCache.map(appTile).join('');
     $('apps').querySelectorAll('.tile[data-app-id]').forEach(bindTile);
+    renderCouchItems();
     renderCatalog();
   }catch(e){
     $('apps').innerHTML = '<div class="empty"><span class="err">Spiele konnten nicht geladen werden.</span><br><span class="small">'+esc(String(e))+'</span></div>';
