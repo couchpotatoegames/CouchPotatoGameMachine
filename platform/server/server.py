@@ -801,7 +801,7 @@ def _is_home_network():
 def _get_catalog():
     url = _catalog_url()
     cat = None
-    if _is_home_network() and url:
+    if url:
         try:
             cat = _fetch_catalog_remote(url)
         except Exception:
