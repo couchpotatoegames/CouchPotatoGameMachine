@@ -65,14 +65,28 @@ def _read_json(path, default=None):
         return default
 
 
+def _fsync_path(path, is_dir=False):
+    try:
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except Exception:
+        pass
+
+
 def _write_json_atomic(path, data, mode=0o644):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write("\n")
+        f.flush()
+        os.fsync(f.fileno())
     os.chmod(tmp, mode)
     os.replace(tmp, path)
+    _fsync_path(os.path.dirname(path), is_dir=True)
 
 
 def _ensure_dirs():
@@ -395,6 +409,32 @@ def _install_zip_file(zip_path, source="upload"):
             return {"ok": True, "message": f"App installiert: {manifest['name']} {version}", "app": _app_status(app_id)}
         finally:
             shutil.rmtree(work, ignore_errors=True)
+
+
+def _sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 256), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _download_to_file(url, dest, timeout=60):
+    url = (url or "").strip()
+    if not (url.startswith("http://") or url.startswith("https://")):
+        raise ValueError("Nur http/https URLs sind erlaubt")
+    req = Request(url, headers={"User-Agent": "CouchPotatoGameMachine/1.0"})
+    total = 0
+    with urlopen(req, timeout=timeout) as resp, open(dest, 'wb') as f:
+        while True:
+            chunk = resp.read(1024 * 256)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > MAX_UPLOAD_BYTES:
+                raise ValueError("Download zu groß")
+            f.write(chunk)
+    return dest
 
 
 def _install_from_url(url):
@@ -732,7 +772,8 @@ def _fetch_catalog_remote(url):
 
 
 def _local_zip_catalog():
-    # Lokale ZIPs, die auf dem Host liegen (Inbox) als installierbare Einträge.
+    # Lokale App-ZIPs, die auf dem Host liegen (Inbox/Katalog) als installierbare Einträge.
+    # Nur echte Spiele-Apps (mit app.json). Plattform-Updates etc. gehören nicht in den Katalog.
     items = []
     roots = [INBOX_DIR, os.path.join(DATA_DIR, "catalog")]
     for root in roots:
@@ -740,6 +781,8 @@ def _local_zip_catalog():
             continue
         for name in sorted(os.listdir(root)):
             if not name.lower().endswith(".zip"):
+                continue
+            if name.lower().startswith("platform-"):
                 continue
             full = os.path.join(root, name)
             if not os.path.isfile(full):
@@ -753,7 +796,8 @@ def _local_zip_catalog():
                 "local_file": name,
                 "icon": "📦",
             }
-            # Versuche Metadaten aus dem ZIP zu lesen
+            # Versuche Metadaten aus dem ZIP zu lesen (nur Apps mit app.json aufnehmen)
+            manifest = None
             try:
                 with zipfile.ZipFile(full, "r") as z:
                     names = z.namelist()
@@ -768,14 +812,19 @@ def _local_zip_catalog():
                             manifest_name = tops[0] + "/app.json"
                     if manifest_name:
                         manifest = json.loads(z.read(manifest_name).decode("utf-8-sig"))
-                        m = _validate_manifest(manifest, fallback_id=item["id"])
-                        item["id"] = m["id"]
-                        item["name"] = m["name"] or item["name"]
-                        item["description"] = m["description"] or item["description"]
-                        item["version"] = m["version"] or item["version"]
-                        item["icon"] = m.get("icon") or item["icon"]
             except Exception:
-                pass
+                manifest = None
+            if not manifest:
+                continue
+            try:
+                m = _validate_manifest(manifest, fallback_id=item["id"])
+                item["id"] = m["id"]
+                item["name"] = m["name"] or item["name"]
+                item["description"] = m["description"] or item["description"]
+                item["version"] = m["version"] or item["version"]
+                item["icon"] = m.get("icon") or item["icon"]
+            except Exception:
+                continue
             items.append(item)
     # dedupe by id, keep first
     seen = set()
@@ -1303,8 +1352,14 @@ class Handler(BaseHTTPRequestHandler):
             r = subprocess.run(["date", "-u", "-s", "@%d" % epoch_sec], capture_output=True, text=True, timeout=10)
             try:
                 os.makedirs(DATA_DIR, exist_ok=True)
-                with open(os.path.join(DATA_DIR, "last-time"), "w") as f:
+                p = os.path.join(DATA_DIR, "last-time")
+                tmp = p + ".tmp"
+                with open(tmp, "w") as f:
                     f.write(str(epoch_sec))
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, p)
+                _fsync_path(DATA_DIR, is_dir=True)
             except Exception:
                 pass
             if r.returncode != 0:
