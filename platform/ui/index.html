@@ -10,6 +10,9 @@
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#fff7ef,#fff);color:var(--ink)}
     .wrap{max-width:980px;margin:0 auto;padding:14px 16px 24px}
     .hero{padding:18px 12px 10px;text-align:center;position:relative}
+    .wifi-corner{position:absolute;left:6px;top:6px;width:44px;height:44px;border-radius:14px;border:0;background:#ff8a3d;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 6px 16px rgba(255,138,61,.28);z-index:5}
+    .wifi-corner:hover{transform:translateY(-1px);filter:brightness(.98)}
+    .wifi-corner svg{display:block}
     .online-sign{display:inline-block;margin:6px auto 0;padding:4px 12px 5px;background:#fff7f7;border:2px solid #d64545;border-radius:6px;color:#d64545;font-weight:900;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 0 rgba(214,69,69,0);transform:rotate(-3deg);position:relative}
     .online-sign::before,.online-sign::after{content:"";position:absolute;top:-10px;width:2px;height:10px;background:#b8a89a}
     .online-sign::before{left:22%}
@@ -182,6 +185,14 @@
 <body>
   <div class="wrap">
     <header class="hero">
+      <a class="wifi-corner" href="/admin/wifi.html" aria-label="WLAN-Einstellungen" title="WLAN-Einstellungen">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12.55a11 11 0 0 1 14 0"/>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+          <path d="M12 20h.01"/>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+        </svg>
+      </a>
       <div class="couch-stage">
       <svg class="logo" viewBox="0 0 260 210" role="img" aria-label="CouchPotato Logo: eine Kartoffel sitzt auf dem Sofa">
         <defs>
@@ -531,18 +542,6 @@ function renderCouchItems(){
   el.querySelectorAll('[data-app-id]').forEach(bindTile);
 }
 
-function wlanTile(){
-  return `<a class="tile" href="/admin/wifi.html" aria-label="WLAN-Einstellungen" style="text-decoration:none;color:inherit">
-    <div>
-      <div class="icon">📶</div>
-      <div class="name">WLAN</div>
-      <div class="ver">Einstellungen</div>
-    </div>
-    <div class="desc">Netzwerk verbinden und wechseln.</div>
-    <div class="hint">Tippen: öffnen</div>
-  </a>`;
-}
-
 function appTile(app){
   const catalogMatch = catalogCache.find(a => String(a.id||'').toLowerCase() === String(app.id||'').toLowerCase());
   const iconRaw = app.icon || (catalogMatch && catalogMatch.icon) || '🎮';
@@ -645,12 +644,12 @@ async function loadApps(){
     const data = await api('/api/apps');
     appsCache = data.apps || [];
     if(!appsCache.length){
-      $('apps').innerHTML = '<div class="empty">Noch keine Spiele installiert.<br><span class="small">Tippe auf <b>+</b>, um ein Spiel zu installieren.</span></div>' + wlanTile();
+      $('apps').innerHTML = '<div class="empty">Noch keine Spiele installiert.<br><span class="small">Tippe auf <b>+</b>, um ein Spiel zu installieren.</span></div>';
       renderCouchItems();
       renderCatalog();
       return;
     }
-    $('apps').innerHTML = appsCache.map(appTile).join('') + wlanTile();
+    $('apps').innerHTML = appsCache.map(appTile).join('')
     $('apps').querySelectorAll('.tile[data-app-id]').forEach(bindTile);
     renderCouchItems();
     renderCatalog();
