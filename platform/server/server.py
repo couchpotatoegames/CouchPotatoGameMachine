@@ -567,7 +567,19 @@ def _platform_version():
         os.path.join(os.getcwd(), "VERSION"),
         "/home/pi/couchpotato/VERSION",
     ]
-    return _read_first_text(candidates, "unknown")
+    v = _read_first_text(candidates, "")
+    if v:
+        return v
+    # Fallback: aus installed.json (vom Self-Update geschrieben)
+    try:
+        data = _read_json(os.path.join(DATA_DIR, "platform", "installed.json"), {})
+        if isinstance(data, dict):
+            vv = str(data.get("version") or "").strip()
+            if vv:
+                return vv
+    except Exception:
+        pass
+    return "unknown"
 
 
 def _platform_update_url():
@@ -1194,6 +1206,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle_platform_update_apply(self):
         # Platform self-update: ZIP must contain platform/server/server.py and platform/ui/index.html
+        # (Update-Pfad: Datenpartition + laufender Installationspfad)
         try:
             _ensure_dirs()
             ctype = (self.headers.get("Content-Type") or "").lower()
@@ -1262,6 +1275,12 @@ class Handler(BaseHTTPRequestHandler):
                 os.makedirs(releases, exist_ok=True)
                 target = os.path.join(releases, ts)
                 shutil.copytree(plat_src, target)
+                ver_src = os.path.join(found, "VERSION")
+                if os.path.isfile(ver_src):
+                    try:
+                        shutil.copy2(ver_src, os.path.join(target, "VERSION"))
+                    except Exception:
+                        pass
                 cur = os.path.join(plat_base, "current")
                 prev = os.path.join(plat_base, "previous")
                 cur_t = _link_target(cur)
