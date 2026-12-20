@@ -37,7 +37,7 @@
       "name": "Snake",
       "description": "Klassisches Snake wie auf dem Nokia – friss Futter und werde nicht zu lang.",
       "version": "1.0.0",
-      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Snake/main/snake-app.zip",
+      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Snake/master/snake-app.zip",
       "icon": "🐍"
     }
   ]
