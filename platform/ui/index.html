@@ -9,7 +9,13 @@
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#fff7ef,#fff);color:var(--ink)}
     .wrap{max-width:980px;margin:0 auto;padding:14px 16px 24px}
-    .hero{padding:18px 12px 10px;text-align:center}
+    .hero{padding:18px 12px 10px;text-align:center;position:relative}
+    .online-sign{display:inline-block;margin:6px auto 0;padding:4px 12px 5px;background:#fff7f7;border:2px solid #d64545;border-radius:6px;color:#d64545;font-weight:900;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 0 rgba(214,69,69,0);transform:rotate(-3deg);position:relative}
+    .online-sign::before,.online-sign::after{content:"";position:absolute;top:-10px;width:2px;height:10px;background:#b8a89a}
+    .online-sign::before{left:22%}
+    .online-sign::after{right:22%}
+    .online-sign.glow{color:#ff2d2d;border-color:#ff3b3b;text-shadow:0 0 6px rgba(255,45,45,.75),0 0 14px rgba(255,45,45,.45);box-shadow:0 0 10px rgba(255,59,59,.25),0 0 22px rgba(255,59,59,.18);animation:sign-glow 1.4s ease-in-out infinite alternate}
+    @keyframes sign-glow{from{box-shadow:0 0 6px rgba(255,59,59,.18),0 0 14px rgba(255,59,59,.1)}to{box-shadow:0 0 12px rgba(255,59,59,.35),0 0 28px rgba(255,59,59,.22)}}
     .couch-stage{position:relative;width:min(240px,78vw);margin:0 auto 8px}
     .logo{width:100%;height:auto;display:block}
     .couch-items{position:absolute;inset:0;pointer-events:none}
@@ -29,8 +35,19 @@
     .plush-paw{position:absolute;bottom:4%;width:18%;height:14%;background:var(--plush-dark,#e8c39f);border:1px solid rgba(90,55,30,.14);border-radius:50%;z-index:3}
     .plush-paw.l{left:24%;animation:paw-l 1.2s ease-in-out infinite;animation-delay:inherit}
     .plush-paw.r{right:24%;animation:paw-r 1.2s ease-in-out infinite;animation-delay:inherit}
-    .plush-eye{position:absolute;top:-2%;width:var(--eye-size,34%);height:var(--eye-size,34%);background:radial-gradient(circle at 45% 45%, #2f2522 0 30%, #fff 32% 100%);border:1px solid rgba(70,45,30,.25);border-radius:50%;z-index:4;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+    .plush-eye{position:absolute;top:-2%;width:var(--eye-size,34%);height:var(--eye-size,34%);background:#fff;border:1px solid rgba(70,45,30,.25);border-radius:50%;z-index:4;box-shadow:0 1px 2px rgba(0,0,0,.14);overflow:hidden}
     .plush-eye.l{left:14%;width:var(--eye-l,34%);height:var(--eye-l,34%)} .plush-eye.r{right:14%;width:var(--eye-r,34%);height:var(--eye-r,34%)}
+    .plush-eye::after{content:"";position:absolute;width:38%;height:38%;left:32%;top:32%;background:#2f2522;border-radius:50%;box-shadow:inset 1px 1px 0 rgba(255,255,255,.7);animation:eye-look 2.8s ease-in-out infinite}
+    .plush-eye.r::after{animation-delay:.2s}
+    @keyframes eye-look{
+      0%,100%{transform:translate(0,0)}
+      15%{transform:translate(35%,-10%)}
+      30%{transform:translate(35%,20%)}
+      45%{transform:translate(-30%,15%)}
+      60%{transform:translate(-35%,-10%)}
+      75%{transform:translate(10%,-25%)}
+      90%{transform:translate(0,0)}
+    }
     @keyframes plush-dance{
       0%,100%{transform:translateY(0) rotate(-3deg) scaleY(1)}
       15%{transform:translateY(-8%) rotate(4deg) scaleY(1.03)}
@@ -231,6 +248,7 @@
       <div class="couch-items" id="couchItems"></div>
       </div>
       <h1 class="wordmark"><span class="couch">Couch</span><span class="potato">Potato</span><span class="couch">GM</span></h1>
+      <div id="onlineSign" class="online-sign" style="display:none">Online</div>
       <p class="tagline">Die kleine Konsole für Couchpotatoes</p>
       <p class="version-line"><button type="button" class="version-btn" id="versionBtn" aria-haspopup="dialog">Version: <span id="versionText">…</span></button></p>
     </header>
@@ -292,6 +310,7 @@ async function api(url, opts){
 let platformInfo = {version:'…', update_url:''};
 let appsCache = [];
 let homeNetwork = true; // im Zweifel erlauben; echter Status kommt vom Server
+function updateOnlineSign(){ const s=$('onlineSign'); if(!s) return; const on=!!homeNetwork; s.style.display=on?'inline-block':'none'; s.classList.toggle('glow',on); }
 
 function setVersion(v){ $('versionText').textContent = v || 'unbekannt'; }
 
@@ -319,6 +338,7 @@ async function loadNetwork(){
       return;
     }
     homeNetwork = (mode === 'sta' && ['connected','active','online'].includes(state));
+    updateOnlineSign();
     const banner = $('netBanner');
     if(homeNetwork){
       banner.style.display = 'none';
@@ -331,6 +351,7 @@ async function loadNetwork(){
   }catch(e){
     // Dev/ohne WLAN: nicht blockieren
     homeNetwork = true;
+    updateOnlineSign();
     $('netBanner').style.display = 'none';
   }
 }
@@ -510,6 +531,18 @@ function renderCouchItems(){
   el.querySelectorAll('[data-app-id]').forEach(bindTile);
 }
 
+function wlanTile(){
+  return `<a class="tile" href="/admin/wifi.html" aria-label="WLAN-Einstellungen" style="text-decoration:none;color:inherit">
+    <div>
+      <div class="icon">📶</div>
+      <div class="name">WLAN</div>
+      <div class="ver">Einstellungen</div>
+    </div>
+    <div class="desc">Netzwerk verbinden und wechseln.</div>
+    <div class="hint">Tippen: öffnen</div>
+  </a>`;
+}
+
 function appTile(app){
   const catalogMatch = catalogCache.find(a => String(a.id||'').toLowerCase() === String(app.id||'').toLowerCase());
   const iconRaw = app.icon || (catalogMatch && catalogMatch.icon) || '🎮';
@@ -563,7 +596,7 @@ async function loadCatalog(){
   try{
     const data = await api('/api/catalog');
     catalogCache = (data && data.apps) ? data.apps : [];
-    if(typeof data.home_network === 'boolean') homeNetwork = data.home_network;
+    if(typeof data.home_network === 'boolean'){ homeNetwork = data.home_network; updateOnlineSign(); }
     renderCatalog();
     if(data && data.warning){
       $('catalogMsg').innerHTML = '<span class="muted">' + esc(data.warning) + '</span>';
@@ -612,12 +645,12 @@ async function loadApps(){
     const data = await api('/api/apps');
     appsCache = data.apps || [];
     if(!appsCache.length){
-      $('apps').innerHTML = '<div class="empty">Noch keine Spiele installiert.<br><span class="small">Tippe auf <b>+</b>, um ein Spiel zu installieren.</span></div>';
+      $('apps').innerHTML = '<div class="empty">Noch keine Spiele installiert.<br><span class="small">Tippe auf <b>+</b>, um ein Spiel zu installieren.</span></div>' + wlanTile();
       renderCouchItems();
       renderCatalog();
       return;
     }
-    $('apps').innerHTML = appsCache.map(appTile).join('');
+    $('apps').innerHTML = appsCache.map(appTile).join('') + wlanTile();
     $('apps').querySelectorAll('.tile[data-app-id]').forEach(bindTile);
     renderCouchItems();
     renderCatalog();
