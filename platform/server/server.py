@@ -608,7 +608,7 @@ def _platform_installed_info():
 
 def _write_platform_installed_info(version, sha256):
     path = os.path.join(DATA_DIR, "platform", "installed.json")
-    _ensure_dir(os.path.dirname(path))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     _write_json_atomic(path, {
         "version": version,
         "sha256": sha256,
@@ -1268,6 +1268,22 @@ class Handler(BaseHTTPRequestHandler):
                 if cur_t and os.path.realpath(cur_t) != os.path.realpath(target):
                     _atomic_symlink(cur_t, prev)
                 _atomic_symlink(target, cur)
+                # Auch laufenden Installationspfad aktualisieren (wichtig bei festem Service-Pfad
+                # wie /opt/couchpotato/platform oder /home/pi/couchpotato/platform).
+                active_platform_dir = os.path.abspath(os.path.join(APP_DIR, ".."))
+                active_install_root = os.path.abspath(os.path.join(APP_DIR, "..", ".."))
+                try:
+                    if os.path.isdir(active_platform_dir) and os.access(active_platform_dir, os.W_OK):
+                        shutil.copytree(plat_src, active_platform_dir, dirs_exist_ok=True)
+                except Exception:
+                    pass
+                for name in ("VERSION", "UPDATE_URL.txt", "UPDATE_INFO_URL.txt", "CATALOG_URL.txt", "update.json", "catalog.json"):
+                    try:
+                        srcf = os.path.join(found, name)
+                        if os.path.isfile(srcf) and os.path.isdir(active_install_root) and os.access(active_install_root, os.W_OK):
+                            shutil.copy2(srcf, os.path.join(active_install_root, name))
+                    except Exception:
+                        pass
                 _write_platform_installed_info(new_version, actual_sha.lower())
                 self._send_json(200, {"ok": True, "message": f"Plattform-Update installiert ({new_version}). Neustart...", "restart": True, "version": new_version, "sha256": actual_sha})
                 threading.Thread(target=lambda: (time.sleep(1.2), os._exit(0)), daemon=True).start()
