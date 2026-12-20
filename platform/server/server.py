@@ -29,6 +29,14 @@ WIFI_CONFIG = os.path.join(WIFI_DIR, "config.json")
 WIFI_STATUS = os.path.join(WIFI_DIR, "status.json")
 WIFI_RUNTIME_STATUS = "/run/couchpotato-wifi/status.json"
 WIFI_HELPER = "/usr/local/sbin/couchpotato-wifi.sh"
+# cpbase-Image-Kompatibilität (anderes Layout)
+_CPBASE_WIFI_HELPER = "/usr/local/sbin/cpbase-wifi.sh"
+if not os.path.exists(WIFI_HELPER) and os.path.exists(_CPBASE_WIFI_HELPER):
+    WIFI_HELPER = _CPBASE_WIFI_HELPER
+    WIFI_DIR = "/var/lib/couchpotato-base/wifi"
+    WIFI_CONFIG = os.path.join(WIFI_DIR, "config.json")
+    WIFI_STATUS = os.path.join(WIFI_DIR, "status.json")
+    WIFI_RUNTIME_STATUS = "/run/couchpotato-base/status.json"
 SET_TIME_HELPER = "/usr/local/sbin/couchpotato-set-time.sh"
 DEFAULT_HOSTNAME = "couchpotato"
 MAX_UPLOAD_BYTES = int(os.environ.get("COUCHPOTATO_MAX_UPLOAD_MB", "200")) * 1024 * 1024
@@ -1316,7 +1324,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle_wifi_scan(self):
         if not os.path.exists(WIFI_HELPER):
-            self._send_json(200, {"ok": False, "error": "WLAN-Helfer nicht installiert (nur im Pi-Image verfügbar).", "networks": []})
+            self._send_json(200, {"ok": False, "error": f"WLAN-Helfer nicht installiert ({WIFI_HELPER}).", "networks": []})
             return
         try:
             r = subprocess.run(["sudo", "-n", WIFI_HELPER, "scan"], capture_output=True, text=True, timeout=35)
