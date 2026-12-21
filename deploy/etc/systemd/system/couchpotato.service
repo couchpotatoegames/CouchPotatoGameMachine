@@ -7,10 +7,11 @@ Wants=network.target
 Type=simple
 User=pi
 WorkingDirectory=/home/pi/couchpotato/platform/server
-ExecStart=/usr/bin/python3 /home/pi/couchpotato/platform/server/server.py --host :: --port 8000 --data-dir /var/lib/couchpotato --ui-dir /home/pi/couchpotato/platform/ui
+ExecStart=/usr/bin/python3 /home/pi/couchpotato/platform/server/server.py --host :: --port 8000 --tls-port 8443 --tls-auto --data-dir /var/lib/couchpotato --ui-dir /home/pi/couchpotato/platform/ui
 Restart=always
 RestartSec=2
 Environment=COUCHPOTATO_PORT=8000
+Environment=COUCHPOTATO_TLS_PORT=8443
 
 [Install]
 WantedBy=multi-user.target

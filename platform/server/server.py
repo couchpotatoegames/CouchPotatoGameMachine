@@ -1,10 +1,12 @@
 ﻿#!/usr/bin/env python3
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -17,6 +19,10 @@ from urllib.request import Request, urlopen
 
 PORT = int(os.environ.get("COUCHPOTATO_PORT", "8000"))
 ADDR = os.environ.get("COUCHPOTATO_ADDR", "::")
+TLS_PORT = int(os.environ.get("COUCHPOTATO_TLS_PORT", "0"))
+TLS_CERT = os.environ.get("COUCHPOTATO_TLS_CERT", "")
+TLS_KEY = os.environ.get("COUCHPOTATO_TLS_KEY", "")
+TLS_AUTO = os.environ.get("COUCHPOTATO_TLS_AUTO", "1").strip().lower() not in {"0", "false", "no", "off"}
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 PLATFORM_UI_DIR = os.environ.get("COUCHPOTATO_UI_DIR", os.path.abspath(os.path.join(APP_DIR, "..", "ui")))
@@ -27,6 +33,7 @@ INBOX_DIR = os.path.join(DATA_DIR, "inbox")
 WIFI_DIR = os.path.join(DATA_DIR, "wifi")
 WIFI_CONFIG = os.path.join(WIFI_DIR, "config.json")
 WIFI_STATUS = os.path.join(WIFI_DIR, "status.json")
+TLS_DIR = os.path.join(DATA_DIR, "tls")
 WIFI_RUNTIME_STATUS = "/run/couchpotato-wifi/status.json"
 WIFI_HELPER = "/usr/local/sbin/couchpotato-wifi.sh"
 # cpbase-Image-Kompatibilität (anderes Layout)
@@ -98,10 +105,14 @@ def _write_json_atomic(path, data, mode=0o644):
 
 
 def _ensure_dirs():
-    for p in (DATA_DIR, APPS_DIR, INBOX_DIR, WIFI_DIR):
+    for p in (DATA_DIR, APPS_DIR, INBOX_DIR, WIFI_DIR, TLS_DIR):
         os.makedirs(p, exist_ok=True)
     try:
         os.chmod(WIFI_DIR, 0o700)
+    except Exception:
+        pass
+    try:
+        os.chmod(TLS_DIR, 0o700)
     except Exception:
         pass
     if not os.path.exists(REGISTRY_PATH):
@@ -564,6 +575,58 @@ def _read_first_text(paths, default=""):
         except Exception:
             pass
     return default
+
+
+def _local_ip_addrs():
+    ips = set()
+    try:
+        for fam, _, _, _, sockaddr in socket.getaddrinfo(socket.gethostname(), None):
+            ip = sockaddr[0]
+            try:
+                ip_obj = ipaddress.ip_address(ip.split('%')[0])
+            except Exception:
+                continue
+            if ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_multicast:
+                continue
+            ips.add(str(ip_obj))
+    except Exception:
+        pass
+    for ip in ("127.0.0.1", "10.10.0.1"):
+        ips.add(ip)
+    return sorted(ips)
+
+
+def _ensure_tls_cert(cert_path, key_path):
+    if os.path.isfile(cert_path) and os.path.isfile(key_path):
+        return cert_path, key_path
+    os.makedirs(os.path.dirname(cert_path), exist_ok=True)
+    os.makedirs(os.path.dirname(key_path), exist_ok=True)
+    san = ["DNS:couchpotato.local", "DNS:couchpotato", "DNS:localhost", "IP:127.0.0.1", "IP:10.10.0.1"]
+    for ip in _local_ip_addrs():
+        entry = f"IP:{ip}"
+        if entry not in san:
+            san.append(entry)
+    san_arg = ",".join(san)
+    cmd = [
+        "openssl", "req", "-x509", "-newkey", "rsa:2048", "-sha256", "-nodes",
+        "-days", "3650",
+        "-subj", "/CN=couchpotato.local",
+        "-addext", f"subjectAltName={san_arg}",
+        "-keyout", key_path,
+        "-out", cert_path,
+    ]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    if r.returncode != 0:
+        raise RuntimeError("TLS-Zertifikat konnte nicht erzeugt werden: " + ((r.stderr or r.stdout or "").strip()[:400]))
+    try:
+        os.chmod(key_path, 0o600)
+    except Exception:
+        pass
+    try:
+        os.chmod(cert_path, 0o644)
+    except Exception:
+        pass
+    return cert_path, key_path
 
 
 def _platform_version():
@@ -1551,12 +1614,16 @@ class DualStackServer(ThreadingHTTPServer):
 
 
 def main():
-    global PORT, DATA_DIR, APPS_DIR, REGISTRY_PATH, INBOX_DIR, WIFI_DIR, WIFI_CONFIG, WIFI_STATUS, PLATFORM_UI_DIR
+    global PORT, DATA_DIR, APPS_DIR, REGISTRY_PATH, INBOX_DIR, WIFI_DIR, WIFI_CONFIG, WIFI_STATUS, PLATFORM_UI_DIR, TLS_DIR, TLS_PORT, TLS_CERT, TLS_KEY
     parser = argparse.ArgumentParser(description="CouchPotatoGameMachine platform server")
     parser.add_argument("--host", default=ADDR)
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--data-dir", default=DATA_DIR)
     parser.add_argument("--ui-dir", default=PLATFORM_UI_DIR)
+    parser.add_argument("--tls-port", type=int, default=TLS_PORT, help="HTTPS port (0 disables)")
+    parser.add_argument("--tls-cert", default=TLS_CERT, help="TLS certificate (PEM)")
+    parser.add_argument("--tls-key", default=TLS_KEY, help="TLS private key (PEM)")
+    parser.add_argument("--tls-auto", action="store_true", default=TLS_AUTO, help="auto-generate self-signed cert if missing")
     parser.add_argument("--dev", action="store_true", help="dev mode (no sudo helpers expected)")
     args = parser.parse_args()
 
@@ -1568,7 +1635,11 @@ def main():
     WIFI_DIR = os.path.join(DATA_DIR, "wifi")
     WIFI_CONFIG = os.path.join(WIFI_DIR, "config.json")
     WIFI_STATUS = os.path.join(WIFI_DIR, "status.json")
+    TLS_DIR = os.path.join(DATA_DIR, "tls")
     PLATFORM_UI_DIR = os.path.abspath(args.ui_dir)
+    TLS_PORT = args.tls_port
+    TLS_CERT = args.tls_cert
+    TLS_KEY = args.tls_key
 
     _ensure_dirs()
     os.chdir(os.path.dirname(PLATFORM_UI_DIR) if os.path.isdir(PLATFORM_UI_DIR) else APP_DIR)
@@ -1577,6 +1648,30 @@ def main():
     print(f"CouchPotatoGameMachine serving on [{args.host}]:{PORT}")
     print(f"UI: {PLATFORM_UI_DIR}")
     print(f"Data: {DATA_DIR}")
+
+    tls_server = None
+    if TLS_PORT and TLS_PORT > 0:
+        cert = TLS_CERT or os.path.join(TLS_DIR, "couchpotato.crt")
+        key = TLS_KEY or os.path.join(TLS_DIR, "couchpotato.key")
+        if args.tls_auto or (TLS_CERT and TLS_KEY):
+            try:
+                cert, key = _ensure_tls_cert(cert, key)
+            except Exception as e:
+                print(f"TLS disabled (cert error): {e}", file=sys.stderr)
+                cert, key = "", ""
+        if cert and key and os.path.isfile(cert) and os.path.isfile(key):
+            try:
+                tls_server = server_cls((args.host, TLS_PORT), Handler)
+                ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                ctx.load_cert_chain(certfile=cert, keyfile=key)
+                tls_server.socket = ctx.wrap_socket(tls_server.socket, server_side=True)
+                print(f"HTTPS serving on [{args.host}]:{TLS_PORT} (cert: {cert})")
+            except Exception as e:
+                print(f"TLS disabled (bind/ssl error): {e}", file=sys.stderr)
+                tls_server = None
+
+    if tls_server:
+        threading.Thread(target=tls_server.serve_forever, daemon=True).start()
     server.serve_forever()
 
 
