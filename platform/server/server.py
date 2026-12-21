@@ -520,11 +520,12 @@ def _delete_app(app_id, keep_data=False):
 def _wifi_read_config():
     data = _read_json(WIFI_CONFIG, {})
     if not isinstance(data, dict):
-        return {"ssid": "", "enabled": False, "updated_at": ""}
+        return {"ssid": "", "enabled": False, "updated_at": "", "static_ip": ""}
     return {
         "ssid": str(data.get("ssid") or ""),
         "enabled": bool(data.get("enabled")),
         "updated_at": data.get("updated_at") or "",
+        "static_ip": str(data.get("static_ip") or ""),
     }
 
 
@@ -545,9 +546,9 @@ def _wifi_read_status():
     return {"mode": "unknown", "state": "unknown", "message": "Kein WLAN-Status verfügbar.", "ssid": "", "ips": {}}
 
 
-def _wifi_save_config(ssid, psk, enabled=True):
+def _wifi_save_config(ssid, psk, enabled=True, static_ip=""):
     _ensure_dirs()
-    data = {"ssid": ssid, "psk": psk, "enabled": bool(enabled), "updated_at": _now_iso()}
+    data = {"ssid": ssid, "psk": psk, "enabled": bool(enabled), "static_ip": static_ip, "updated_at": _now_iso()}
     _write_json_atomic(WIFI_CONFIG, data, mode=0o600)
 
 
@@ -1408,6 +1409,7 @@ class Handler(BaseHTTPRequestHandler):
         payload = self._read_json_body(limit=8192)
         ssid = str(payload.get("ssid") or "").strip()
         psk = str(payload.get("psk") or "")
+        static_ip = str(payload.get("static_ip") or "").strip()
         if not ssid:
             self._send_json(400, {"ok": False, "error": "SSID fehlt."})
             return
@@ -1417,13 +1419,22 @@ class Handler(BaseHTTPRequestHandler):
         if psk and (len(psk) < 8 or len(psk) > 63):
             self._send_json(400, {"ok": False, "error": "WLAN-Passwort muss 8-63 Zeichen haben (oder leer)."})
             return
-        _wifi_save_config(ssid, psk, enabled=True)
+        if static_ip:
+            try:
+                ip_obj = ipaddress.ip_address(static_ip)
+                if ip_obj.version != 4 or ip_obj.is_loopback or ip_obj.is_multicast:
+                    raise ValueError()
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Feste IP ist ungültig (z. B. 192.168.178.50)."})
+                return
+        _wifi_save_config(ssid, psk, enabled=True, static_ip=static_ip)
         try:
             _run_helper_bg(WIFI_HELPER, ["apply"])
-            msg = f"WLAN-Konfiguration gespeichert. Der Pi versucht jetzt '{ssid}'. Das Setup-WLAN kann kurz trennen. Danach im Heim-WLAN: http://couchpotato.local/ öffnen."
-            self._send_json(200, {"ok": True, "message": msg, "ssid": ssid, "applying": True})
+            ip_msg = f" Feste IP: {static_ip}." if static_ip else ""
+            msg = f"WLAN-Konfiguration gespeichert. Der Pi versucht jetzt '{ssid}'.{ip_msg} Das Setup-WLAN kann kurz trennen. Danach im Heim-WLAN: http://couchpotato.local/ öffnen."
+            self._send_json(200, {"ok": True, "message": msg, "ssid": ssid, "static_ip": static_ip, "applying": True})
         except FileNotFoundError as e:
-            self._send_json(200, {"ok": True, "message": "Konfiguration gespeichert, aber WLAN-Helfer ist auf diesem System nicht installiert (nur Pi-Image).", "ssid": ssid, "applying": False, "warning": str(e)})
+            self._send_json(200, {"ok": True, "message": "Konfiguration gespeichert, aber WLAN-Helfer ist auf diesem System nicht installiert (nur Pi-Image).", "ssid": ssid, "static_ip": static_ip, "applying": False, "warning": str(e)})
 
     def _handle_wifi_reset(self):
         _wifi_disable_config()

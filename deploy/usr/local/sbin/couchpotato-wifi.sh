@@ -197,13 +197,25 @@ is_ap_active() {
 }
 
 write_home_connection() {
-  local ssid="$1" psk="$2"
-  python3 - "$HOME_CONN" "$ssid" "$psk" <<'PY'
-import sys,os
-path,ssid,psk=sys.argv[1:4]
+  local ssid="$1" psk="$2" static_ip="${3:-}"
+  python3 - "$HOME_CONN" "$ssid" "$psk" "$static_ip" <<'PY'
+import sys,os,ipaddress
+path,ssid,psk,static_ip=sys.argv[1:5]
 def esc(v):
     return v.replace('\\','\\\\').replace('\n','\\n')
-content = f"""[connection]
+
+ipv4_block = "[ipv4]\nmethod=auto\n"
+static_ip = (static_ip or "").strip()
+if static_ip:
+    try:
+        ip = ipaddress.IPv4Address(static_ip)
+        parts = str(ip).split('.')
+        gateway = '.'.join(parts[:3] + ['1'])
+        ipv4_block = "[ipv4]\nmethod=manual\naddress1=%s/24,%s\ndns=%s;1.1.1.1;\n" % (ip, gateway, gateway)
+    except Exception:
+        pass
+
+content = """[connection]
 id=couchpotato-Home
 type=wifi
 interface-name=wlan0
@@ -212,19 +224,17 @@ autoconnect-priority=10
 
 [wifi]
 mode=infrastructure
-ssid={esc(ssid)}
+ssid=%s
 
 [wifi-security]
 key-mgmt=wpa-psk
-psk={esc(psk)}
+psk=%s
 
-[ipv4]
-method=auto
-
+%s
 [ipv6]
 method=auto
 addr-gen-mode=default
-"""
+""" % (esc(ssid), esc(psk), ipv4_block)
 os.makedirs(os.path.dirname(path), exist_ok=True)
 open(path,'w').write(content)
 os.chmod(path,0o600)
@@ -232,8 +242,8 @@ PY
 }
 
 bring_up_sta() {
-  local ssid="$1" psk="$2"
-  write_home_connection "$ssid" "$psk"
+  local ssid="$1" psk="$2" static_ip="${3:-}"
+  write_home_connection "$ssid" "$psk" "$static_ip"
   nm_reload
   nmcli con mod "CouchPotatoGM" connection.autoconnect no 2>/dev/null || true
   nmcli con down "CouchPotatoGM" 2>/dev/null || true
@@ -293,12 +303,13 @@ mode_ap() {
 }
 
 mode_sta() {
-  local ssid psk
+  local ssid psk static_ip
   ssid=$(read_config_field ssid)
   psk=$(read_config_field psk)
+  static_ip=$(read_config_field static_ip)
   log "Trying STA mode for SSID '$ssid'"
   write_status "sta" "connecting" "Verbinde mit Heim-WLAN '$ssid'..." "$ssid"
-  bring_up_sta "$ssid" "$psk"
+  bring_up_sta "$ssid" "$psk" "$static_ip"
   if wait_for_sta "$ssid" "$CONNECT_TIMEOUT"; then
     write_status "sta" "connected" "Verbunden mit Heim-WLAN '$ssid'." "$ssid"
     log "STA connected to '$ssid'"
