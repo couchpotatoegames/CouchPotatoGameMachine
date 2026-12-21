@@ -1,0 +1,73 @@
+﻿<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CouchPotatoGM – Anleitung</title>
+  <style>
+    :root { --bg:#fff7ef; --card:#ffffff; --ink:#2b2b2b; --muted:#666; --accent:#ff8a3d; --line:#f0dfcf; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: linear-gradient(180deg,#fff7ef 0%, #fff 100%); color:var(--ink); }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow: 0 6px 20px rgba(0,0,0,.04); margin-bottom:14px; }
+    h1 { margin:0 0 6px; font-size: 1.7rem; }
+    h2 { margin:0 0 10px; font-size: 1.1rem; }
+    p { margin: 8px 0; line-height:1.5; }
+    ul { margin: 8px 0 0 18px; padding:0; line-height:1.5; }
+    li { margin: 6px 0; }
+    .muted { color:var(--muted); }
+    .small { font-size:.92rem; }
+    a { color:#2f6fbe; }
+    .toplinks { margin-bottom:10px; }
+    code { background:#f7efe6; padding:1px 5px; border-radius:6px; }
+    .tip { background:#faf6f1; border:1px solid #efe3d6; border-radius:12px; padding:10px 12px; margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toplinks small"><a href="/">← Zur Konsole</a></div>
+
+    <div class="card">
+      <h1>🥔 Anleitung</h1>
+      <p>Die <b>CouchPotatoGameMachine</b> ist eine kleine Spielekonsole für den Fernseher oder Browser. Spiele werden als Apps installiert und direkt über die Konsole gestartet.</p>
+    </div>
+
+    <div class="card">
+      <h2>Start &amp; Bedienung</h2>
+      <ul>
+        <li><b>Spiel starten:</b> Auf ein Spiel tippen/klicken.</li>
+        <li><b>Spiel-Info:</b> Ein Spiel gedrückt halten (oder Rechtsklick) – dort kannst du es auch löschen.</li>
+        <li><b>Zurück zur Konsole:</b> In einem Spiel oben links auf das Haus-Symbol tippen.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Neue Spiele installieren</h2>
+      <ul>
+        <li>Auf der Startseite auf <b>+</b> tippen.</li>
+        <li>Unter „Verfügbare Spiele“ ein Spiel auswählen und <b>Installieren</b> drücken.</li>
+        <li>Es können maximal <b>10 Spiele</b> installiert sein (erst eins löschen, wenn es voll ist).</li>
+      </ul>
+      <div class="tip small">Spiele-Downloads/Updates funktionieren im <b>Heimnetzwerk</b>. Im CouchPotato-WLAN kannst du bereits installierte Spiele direkt spielen.</div>
+    </div>
+
+    <div class="card">
+      <h2>WLAN &amp; Verbindung</h2>
+      <ul>
+        <li><b>WLAN einrichten:</b> Oben links auf das WLAN-Symbol tippen.</li>
+        <li><b>Offline / unterwegs:</b> Die Konsole zeigt <b>„on the road“</b>. Du kannst trotzdem lokal spielen.</li>
+        <li><b>Online (Heimnetz):</b> Die Konsole zeigt <b>„Online“</b> – dann sind Katalog/Updates verfügbar.</li>
+      </ul>
+      <p class="muted small">Setup-WLAN: <code>CouchPotatoGM</code> (Passwort <code>couchcouch</code>). Danach im Heimnetz: <code>http://couchpotato.local/</code></p>
+    </div>
+
+    <div class="card">
+      <h2>Updates</h2>
+      <ul>
+        <li>Auf die <b>Version</b> auf der Startseite tippen, um nach einem Konsolen-Update zu suchen.</li>
+        <li>Updates werden nur im Heimnetzwerk angeboten/installiert.</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>
