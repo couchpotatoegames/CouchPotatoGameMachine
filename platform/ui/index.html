@@ -13,12 +13,30 @@
     .wifi-corner{position:absolute;left:6px;top:6px;width:44px;height:44px;border-radius:14px;border:0;background:#ff8a3d;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 6px 16px rgba(255,138,61,.28);z-index:5}
     .wifi-corner:hover{transform:translateY(-1px);filter:brightness(.98)}
     .wifi-corner svg{display:block}
-    .online-sign{display:inline-block;margin:6px auto 0;padding:4px 12px 5px;background:#fff7f7;border:2px solid #d64545;border-radius:6px;color:#d64545;font-weight:900;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 0 rgba(214,69,69,0);transform:rotate(-3deg);position:relative}
-    .online-sign::before,.online-sign::after{content:"";position:absolute;top:-10px;width:2px;height:10px;background:#b8a89a}
-    .online-sign::before{left:22%}
-    .online-sign::after{right:22%}
-    .online-sign.glow{color:#ff2d2d;border-color:#ff3b3b;text-shadow:0 0 6px rgba(255,45,45,.75),0 0 14px rgba(255,45,45,.45);box-shadow:0 0 10px rgba(255,59,59,.25),0 0 22px rgba(255,59,59,.18);animation:sign-glow 1.4s ease-in-out infinite alternate}
+    .status-sign-wrap{display:inline-block;margin:10px auto 0;position:relative;transform:rotate(-2deg);transform-origin:top center}
+    .status-sign-wrap::before,.status-sign-wrap::after{content:"";position:absolute;top:-12px;width:2px;height:12px;background:#b8a89a;border-radius:2px}
+    .status-sign-wrap::before{left:24%}
+    .status-sign-wrap::after{right:24%}
+    .status-sign{display:inline-block;padding:5px 16px 6px;font-weight:900;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;position:relative;line-height:1.2}
+    .status-sign.online{background:#fff7f7;border:2px solid #d64545;border-radius:6px;color:#d64545;box-shadow:0 0 0 rgba(214,69,69,0)}
+    .status-sign.online.glow{color:#ff2d2d;border-color:#ff3b3b;text-shadow:0 0 6px rgba(255,45,45,.75),0 0 14px rgba(255,45,45,.45);box-shadow:0 0 10px rgba(255,59,59,.25),0 0 22px rgba(255,59,59,.18);animation:sign-glow 1.4s ease-in-out infinite alternate}
     @keyframes sign-glow{from{box-shadow:0 0 6px rgba(255,59,59,.18),0 0 14px rgba(255,59,59,.1)}to{box-shadow:0 0 12px rgba(255,59,59,.35),0 0 28px rgba(255,59,59,.22)}}
+    .status-sign.road{
+      padding:8px 22px 8px 16px;
+      color:#f6ecd7;
+      background:
+        repeating-linear-gradient(92deg, rgba(70,35,10,.07) 0 6px, rgba(255,230,190,.04) 6px 12px),
+        linear-gradient(180deg,#d2a15f 0%,#bc7d45 22%,#a8622f 50%,#be824a 78%,#9a5728 100%);
+      border:2px solid #6f3f1d;
+      border-right:0;
+      border-radius:3px 2px 2px 3px;
+      clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 4px 50%);
+      text-shadow:0 1px 1px rgba(35,18,6,.45);
+      box-shadow:0 3px 6px rgba(0,0,0,.18);
+      letter-spacing:.03em;
+      text-transform:none;
+      font-size:.86rem;
+    }
     .couch-stage{position:relative;width:min(240px,78vw);margin:0 auto 8px}
     .logo{width:100%;height:auto;display:block}
     .couch-items{position:absolute;inset:0;pointer-events:none}
@@ -259,13 +277,15 @@
       <div class="couch-items" id="couchItems"></div>
       </div>
       <h1 class="wordmark"><span class="couch">Couch</span><span class="potato">Potato</span><span class="couch">GM</span></h1>
-      <div id="onlineSign" class="online-sign" style="display:none">Online</div>
+      <div id="statusSignWrap" class="status-sign-wrap" style="display:none">
+        <span id="statusSign" class="status-sign online">Online</span>
+      </div>
       <p class="tagline">Die kleine Konsole für Couchpotatoes</p>
       <p class="version-line"><button type="button" class="version-btn" id="versionBtn" aria-haspopup="dialog">Version: <span id="versionText">…</span></button></p>
     </header>
 
     <div class="section-head">
-      <h2>Meine CPGM-Spiele</h2>
+      <h2>Meine CouchPotato-Games</h2>
       <button type="button" class="plus-btn" id="addBtn" aria-expanded="false" aria-controls="installPanel" aria-label="Neues Spiel installieren" title="Neues Spiel installieren">+</button>
     </div>
 
@@ -321,7 +341,15 @@ async function api(url, opts){
 let platformInfo = {version:'…', update_url:''};
 let appsCache = [];
 let homeNetwork = true; // im Zweifel erlauben; echter Status kommt vom Server
-function updateOnlineSign(){ const s=$('onlineSign'); if(!s) return; const on=!!homeNetwork; s.style.display=on?'inline-block':'none'; s.classList.toggle('glow',on); }
+function updateOnlineSign(){
+  const wrap = $('statusSignWrap');
+  const sign = $('statusSign');
+  if(!wrap || !sign) return;
+  const on = !!homeNetwork;
+  wrap.style.display = 'inline-block';
+  sign.textContent = on ? 'Online' : 'on the road';
+  sign.className = 'status-sign ' + (on ? 'online glow' : 'road');
+}
 
 function setVersion(v){ $('versionText').textContent = v || 'unbekannt'; }
 
