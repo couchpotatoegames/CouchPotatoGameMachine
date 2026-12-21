@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 
 PORT = int(os.environ.get("COUCHPOTATO_PORT", "8000"))
 ADDR = os.environ.get("COUCHPOTATO_ADDR", "::")
-TLS_PORT = int(os.environ.get("COUCHPOTATO_TLS_PORT", "0"))
+TLS_PORT = int(os.environ.get("COUCHPOTATO_TLS_PORT", "8443"))
 TLS_CERT = os.environ.get("COUCHPOTATO_TLS_CERT", "")
 TLS_KEY = os.environ.get("COUCHPOTATO_TLS_KEY", "")
 TLS_AUTO = os.environ.get("COUCHPOTATO_TLS_AUTO", "1").strip().lower() not in {"0", "false", "no", "off"}

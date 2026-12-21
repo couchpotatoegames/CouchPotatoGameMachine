@@ -407,7 +407,7 @@ async function loadPlatform(){
 function pickConsoleUrl(st){
   const ips = (st && st.ips) || {};
   const ip = ips.wlan0 || ips.eth0 || '';
-  if(ip) return 'https://' + ip + '/';
+  if(ip) return 'https://' + ip + ':8443/';
   // Fallback: aktuelle Adresse verwenden
   if(location.protocol.startsWith('http') && location.host) return location.origin + '/';
   return '';
