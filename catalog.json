@@ -4,15 +4,15 @@
       "id": "mightycats",
       "name": "MightyCats",
       "description": "Kämpfe mit lustigen Katzen gegeneinander. 3-6 Spieler empfohlen.",
-      "version": "0.2.8",
+      "version": "0.2.3",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/MightyCats/main/mightycats-app.zip",
       "icon": "🐱"
     },
     {
       "id": "wuerfel",
       "name": "Würfel",
-      "description": "Würfeln mit 1–6 Würfeln: W6, W8, W10, W12 oder Münze.",
-      "version": "1.4.0",
+      "description": "Würfeln mit 1–6 Würfeln: W6, W8, W10, W12 oder Münze – jetzt mit Sound.",
+      "version": "1.4.1",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Wuerfel/main/wuerfel-app.zip",
       "icon": "🎲"
     },
@@ -23,22 +23,6 @@
       "version": "1.0.0",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Hangman/main/hangman-app.zip",
       "icon": "🪢"
-    },
-    {
-      "id": "stossdaempfer-vs-stossdaempfer",
-      "name": "StoßKämpfer",
-      "description": "StoßKämpfer: Karten generieren, Werte vergleichen und gegeneinander antreten.",
-      "version": "0.2.3",
-      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/stossdaempfer-vs-stossdaempfer/main/stossdaempfer-vs-stossdaempfer-app.zip",
-      "icon": "⚙️"
-    },
-    {
-      "id": "snake",
-      "name": "Würmchen",
-      "description": "Friss das Futter und werde immer länger.",
-      "version": "1.0.5",
-      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Snake/master/snake-app.zip",
-      "icon": "🪱"
     }
   ]
 }
