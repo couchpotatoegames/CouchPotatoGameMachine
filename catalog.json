@@ -19,8 +19,8 @@
     {
       "id": "hangman",
       "name": "Hangman",
-      "description": "Einfaches Hangman-Spiel mit 1000 deutschen Wörtern in 3 Schwierigkeitsstufen.",
-      "version": "1.0.0",
+      "description": "Rette mich!!!",
+      "version": "1.1.0",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Hangman/main/hangman-app.zip",
       "icon": "🪢"
     }
