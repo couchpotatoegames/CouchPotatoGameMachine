@@ -36,7 +36,7 @@
       "id": "snake",
       "name": "Würmchen",
       "description": "Friss das Futter und werde immer länger.",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Snake/master/snake-app.zip",
       "icon": "🪱"
     },

@@ -381,6 +381,18 @@ let platformInfo = {version:'…', update_url:''};
 let appsCache = [];
 let homeNetwork = true; // im Zweifel erlauben; echter Status kommt vom Server
 let currentConsoleUrl = '';
+const demoApps = [
+  {id:'wuerfel', name:'Würfel', icon:'🎲', url:'#'},
+  {id:'snake',   name:'Würmchen', icon:'🪱', url:'#'},
+  {id:'memory',  name:'Memory', icon:'🧠', url:'#'},
+  {id:'tetris',  name:'Tetris', icon:'🧱', url:'#'},
+  {id:'quiz',    name:'Quiz',   icon:'❓', url:'#'},
+  {id:'musik',   name:'Musik',  icon:'🎵', url:'#'},
+  {id:'mau-mau', name:'Mau Mau',icon:'🃏', url:'#'},
+  {id:'reaktion',name:'Reaktion',icon:'⚡', url:'#'},
+  {id:'puzzle',  name:'Puzzle', icon:'🧩', url:'#'},
+  {id:'rennen',  name:'Rennen', icon:'🏎️', url:'#'}
+];
 function updateOnlineSign(){
   const wrap = $('statusSignWrap');
   const sign = $('statusSign');
@@ -736,19 +748,21 @@ async function onCatalogInstall(ev){
 async function loadApps(){
   try{
     const data = await api('/api/apps');
-    appsCache = data.apps || [];
+    appsCache = (data && data.apps) ? data.apps : [];
     if(!appsCache.length){
-      $('apps').innerHTML = '<div class="empty">Noch keine Spiele installiert.<br><span class="small">Tippe auf <b>+</b>, um ein Spiel zu installieren.</span></div>';
-      renderCouchItems();
-      renderCatalog();
-      return;
+      // Fallback: Demo-Plüschtiere anzeigen, damit die Hauptseite nicht leer wirkt
+      appsCache = demoApps.slice();
     }
     $('apps').innerHTML = appsCache.map(appTile).join('')
     $('apps').querySelectorAll('.tile[data-app-id]').forEach(bindTile);
     renderCouchItems();
     renderCatalog();
   }catch(e){
-    $('apps').innerHTML = '<div class="empty"><span class="err">Spiele konnten nicht geladen werden.</span><br><span class="small">'+esc(String(e))+'</span></div>';
+    // Fallback bei fehlender API (z. B. statische Vorschau)
+    appsCache = demoApps.slice();
+    $('apps').innerHTML = appsCache.map(appTile).join('');
+    $('apps').querySelectorAll('.tile[data-app-id]').forEach(bindTile);
+    renderCouchItems();
   }
 }
 
@@ -1134,3 +1148,5 @@ loadCatalog();
 </script>
 </body>
 </html>
+
+
