@@ -162,6 +162,18 @@ def _app_dir(app_id):
     return os.path.join(APPS_DIR, app_id)
 
 
+def _app_state_dir(app_id):
+    return os.path.join(_app_dir(app_id), "state")
+
+
+def _app_state_path(app_id, key):
+    safe_app = _safe_name(app_id)
+    safe_key = _safe_name(key)
+    if not safe_app or not safe_key:
+        return None, None, None
+    return safe_app, safe_key, os.path.join(_app_state_dir(safe_app), safe_key + ".json")
+
+
 def _app_current(app_id):
     return os.path.join(_app_dir(app_id), "current")
 
@@ -1157,6 +1169,31 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._send_json(200, {"ok": True, "app": st})
 
+    def _handle_get_app_state(self, app_id, key):
+        safe_app, safe_key, spath = _app_state_path(app_id, key)
+        if not safe_app or not safe_key:
+            self._send_json(400, {"ok": False, "error": "Ungültige App-ID oder State-Key"})
+            return
+        data = _read_json(spath, None)
+        self._send_json(200, {"ok": True, "app_id": safe_app, "key": safe_key, "state": data})
+
+    def _handle_post_app_state(self, app_id, key):
+        safe_app, safe_key, spath = _app_state_path(app_id, key)
+        if not safe_app or not safe_key:
+            self._send_json(400, {"ok": False, "error": "Ungültige App-ID oder State-Key"})
+            return
+        body = self._read_json_body(limit=64 * 1024)
+        if isinstance(body, dict) and "state" in body and len(body.keys()) <= 3:
+            state = body.get("state")
+        else:
+            state = body
+        if state is None:
+            self._send_json(400, {"ok": False, "error": "State fehlt"})
+            return
+        os.makedirs(os.path.dirname(spath), exist_ok=True)
+        _write_json_atomic(spath, state)
+        self._send_json(200, {"ok": True, "app_id": safe_app, "key": safe_key, "state": state})
+
     def _parse_multipart_file(self):
         ctype = self.headers.get("Content-Type", "")
         if "multipart/form-data" not in ctype:
@@ -1510,8 +1547,13 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_apps_list()
             return
         if path.startswith("/api/apps/"):
-            app_id = path[len("/api/apps/"):].strip("/")
-            self._handle_app_status(app_id)
+            rest = path[len("/api/apps/"):].strip("/")
+            parts = [p for p in rest.split("/") if p]
+            # /api/apps/<app_id>/state/<key>
+            if len(parts) == 3 and parts[1] == "state":
+                self._handle_get_app_state(parts[0], parts[2])
+                return
+            self._handle_app_status(rest)
             return
         if path == "/api/wifi/status":
             self._handle_wifi_status()
@@ -1604,6 +1646,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/time":
                 self._handle_time_sync()
                 return
+
+            if path.startswith("/api/apps/") and "/state/" in path:
+                rest = path[len("/api/apps/"):].strip("/")
+                parts = [p for p in rest.split("/") if p]
+                if len(parts) == 3 and parts[1] == "state":
+                    self._handle_post_app_state(parts[0], parts[2])
+                    return
 
             self._send_json(404, {"ok": False, "error": "Not found"})
         except ValueError as e:
