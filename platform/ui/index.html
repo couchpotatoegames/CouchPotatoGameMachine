@@ -678,7 +678,7 @@ function renderCatalog(){
     const local = !!item.local_file;
     const blocked = (!homeNetwork && !local) || (!inst && slotsFull);
     const btnLabel = inst ? 'Neu installieren' : 'Installieren';
-    const icon = item.icon ? esc(item.icon) + ' ' : '';
+    const icon = item.icon ? renderIcon(item.icon, item.id) + ' ' : '';
     const hint = (!homeNetwork && !local)
       ? `<div class="cmeta">Nur im Heimnetz verf\u00fcgbar</div>`
       : ((!inst && slotsFull) ? `<div class="cmeta">Maximal ${maxApps} Spiele m\u00f6glich (erst eins l\u00f6schen)</div>` : '');
