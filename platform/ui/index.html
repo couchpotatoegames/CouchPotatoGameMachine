@@ -562,8 +562,8 @@ async function doPlatformUpdate(){
 function renderIcon(icon, appId){
   const v = String(icon || '').trim();
   if(!v) return '🎮';
-  if(/\.(svg|png|jpe?g|webp|gif)$/i.test(v) || v.startsWith('/') || /^https?:\/\//i.test(v)){
-    const src = (/^https?:\/\//i.test(v) || v.startsWith('/')) ? v : `/apps/${encodeURIComponent(String(appId||''))}/${v.split('/').map(encodeURIComponent).join('/')}`;
+  if(/\.(svg|png|jpe?g|webp|gif)$/i.test(v) || v.startsWith('/') || /^https?:\/\//i.test(v) || v.startsWith('data:image/')){
+    const src = (/^https?:\/\//i.test(v) || v.startsWith('/') || v.startsWith('data:image/')) ? v : `/apps/${encodeURIComponent(String(appId||''))}/${v.split('/').map(encodeURIComponent).join('/')}`;
     return `<img src="${esc(src)}" alt="" style="width:1em;height:1em;vertical-align:-.1em;object-fit:contain">`;
   }
   return esc(v);
@@ -572,8 +572,8 @@ function renderIcon(icon, appId){
 function couchIconMarkup(icon, appId){
   const v = String(icon || '').trim();
   if(!v) return { html: '🎮', isImage: false };
-  if(/\.(svg|png|jpe?g|webp|gif)$/i.test(v) || v.startsWith('/') || /^https?:\/\//i.test(v)){
-    const src = (/^https?:\/\//i.test(v) || v.startsWith('/')) ? v : `/apps/${encodeURIComponent(String(appId||''))}/${v.split('/').map(encodeURIComponent).join('/')}`;
+  if(/\.(svg|png|jpe?g|webp|gif)$/i.test(v) || v.startsWith('/') || /^https?:\/\//i.test(v) || v.startsWith('data:image/')){
+    const src = (/^https?:\/\//i.test(v) || v.startsWith('/') || v.startsWith('data:image/')) ? v : `/apps/${encodeURIComponent(String(appId||''))}/${v.split('/').map(encodeURIComponent).join('/')}`;
     return { html: `<img src="${esc(src)}" alt="" draggable="false">`, isImage: true };
   }
   return { html: esc(v), isImage: false };

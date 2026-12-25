@@ -1,4 +1,4 @@
-{
+﻿{
   "apps": [
     {
       "id": "mightycats",
@@ -22,7 +22,7 @@
       "description": "Rette mich!!!",
       "version": "1.1.3",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Hangman/main/hangman-app.zip",
-      "icon": "https://raw.githubusercontent.com/couchpotatoegames/Hangman/main/icon.svg"
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMyYTFmMWQiLz4KICA8bGluZSB4MT0iMTAiIHkxPSI1NCIgeDI9IjQ0IiB5Mj0iNTQiIHN0cm9rZT0iI2M4OWE2YSIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSIyMCIgeTE9IjU0IiB4Mj0iMjAiIHkyPSIxMCIgc3Ryb2tlPSIjYzg5YTZhIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGxpbmUgeDE9IjIwIiB5MT0iMTAiIHgyPSI0MiIgeTI9IjEwIiBzdHJva2U9IiNjODlhNmEiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8bGluZSB4MT0iMjAiIHkxPSIyMCIgeDI9IjMwIiB5Mj0iMTAiIHN0cm9rZT0iI2M4OWE2YSIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSI0MiIgeTE9IjEwIiB4Mj0iNDIiIHkyPSIyMCIgc3Ryb2tlPSIjZDhiMDdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGVsbGlwc2UgY3g9IjQyIiBjeT0iMjYiIHJ4PSI1IiByeT0iNiIgc3Ryb2tlPSIjZTZjNDhhIiBzdHJva2Utd2lkdGg9IjIuMiIvPgo8L3N2Zz4="
     },
     {
       "id": "echo",
