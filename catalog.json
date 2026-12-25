@@ -4,7 +4,7 @@
       "id": "mightycats",
       "name": "MightyCats",
       "description": "Kämpfe mit lustigen Katzen gegeneinander. 3-6 Spieler empfohlen.",
-      "version": "0.2.14",
+      "version": "0.2.15",
       "download_url": "https://github.com/couchpotatoegames/MightyCats/releases/latest/download/mightycats-app.zip",
       "icon": "🐱"
     },
