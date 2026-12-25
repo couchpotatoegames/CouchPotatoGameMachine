@@ -41,14 +41,6 @@
       "icon": "🪱"
     },
     {
-      "id": "stossdaempfer-vs-stossdaempfer",
-      "name": "Stoßkämpfer",
-      "description": "Karten generieren, Werte vergleichen, Trumpf spielen.",
-      "version": "0.2.3",
-      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/stossdaempfer-vs-stossdaempfer/main/stossdaempfer-vs-stossdaempfer-app.zip",
-      "icon": "⚙️"
-    },
-    {
       "id": "chess",
       "name": "Schach",
       "description": "Schach für 1 oder 2 Spieler: lokal, gegen Computer oder per Spieltisch-Sync auf dem Host.",
