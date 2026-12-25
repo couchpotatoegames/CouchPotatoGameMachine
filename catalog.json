@@ -3,18 +3,18 @@
     {
       "id": "mightycats",
       "name": "MightyCats",
-      "description": "KÃ¤mpfe mit lustigen Katzen gegeneinander. 3-6 Spieler empfohlen.",
+      "description": "Kämpfe mit lustigen Katzen gegeneinander. 3-6 Spieler empfohlen.",
       "version": "0.2.3",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/MightyCats/main/mightycats-app.zip",
-      "icon": "ðŸ±"
+      "icon": "🐱"
     },
     {
       "id": "wuerfel",
-      "name": "WÃ¼rfel",
-      "description": "WÃ¼rfeln mit 1â€“6 WÃ¼rfeln: W6, W8, W10, W12 oder MÃ¼nze â€“ jetzt mit Sound.",
+      "name": "Würfel",
+      "description": "Würfeln mit 1–6 Würfeln: W6, W8, W10, W12 oder Münze – jetzt mit Sound.",
       "version": "1.4.1",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Wuerfel/main/wuerfel-app.zip",
-      "icon": "ðŸŽ²"
+      "icon": "🎲"
     },
     {
       "id": "hangman",
@@ -27,26 +27,26 @@
     {
       "id": "echo",
       "name": "Echo",
-      "description": "Merke dir die Farb- und Tonfolge und gib sie wieder â€“ reihum am Handy.",
+      "description": "Merke dir die Farb- und Tonfolge und gib sie wieder – reihum am Handy.",
       "version": "1.0.0",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/echo/main/echo-app.zip",
-      "icon": "ðŸŽ¨"
+      "icon": "🎨"
     },
     {
       "id": "snake",
-      "name": "WÃ¼rmchen",
-      "description": "Friss das Futter und werde immer lÃ¤nger.",
+      "name": "Würmchen",
+      "description": "Friss das Futter und werde immer länger.",
       "version": "1.0.6",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/Snake/master/snake-app.zip",
-      "icon": "ðŸª±"
+      "icon": "🪱"
     },
     {
       "id": "stossdaempfer-vs-stossdaempfer",
-      "name": "StoÃŸkÃ¤mpfer",
+      "name": "Stoßkämpfer",
       "description": "Karten generieren, Werte vergleichen, Trumpf spielen.",
       "version": "0.2.3",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/stossdaempfer-vs-stossdaempfer/main/stossdaempfer-vs-stossdaempfer-app.zip",
-      "icon": "âš™ï¸"
+      "icon": "⚙️"
     },
     {
       "id": "chess",
