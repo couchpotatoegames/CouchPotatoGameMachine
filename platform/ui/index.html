@@ -1156,18 +1156,19 @@ function showQrCode(){
   const localUrl = 'http://couchpotato.local/';
   const ipHttpUrl = ip ? `http://${ip}/` : '';
   const ipHttpsUrl = ip ? `https://${ip}:8443/` : '';
+  const netLabel = (ip === '10.10.0.1') ? 'CouchPotatoGM-WLAN' : 'Heimnetz';
 
   const items = [];
-  items.push(qrItem('1. Name (mDNS)', localUrl, 'Funktioniert im Heimnetz, wenn der Gerätename aufgelöst wird.'));
+  items.push(qrItem('1. Name (mDNS)', localUrl, 'Funktioniert im Heimnetz und unterwegs.'));
   if(ipHttpUrl){
-    items.push(qrItem('2. Aktuelle IP (HTTP)', ipHttpUrl, ip === '10.10.0.1' ? 'CouchPotato-WLAN (Hotspot-IP 10.10.0.1).' : 'Direkte IP-Adresse im aktuellen Netzwerk.'));
+    items.push(qrItem('2. Aktuelle IP (HTTP)', ipHttpUrl, netLabel));
   } else {
-    items.push(qrItem('2. Aktuelle IP (HTTP)', 'http://10.10.0.1/', 'Beispiel: Hotspot-IP (aktuelle IP wurde nicht erkannt).'));
+    items.push(qrItem('2. Aktuelle IP (HTTP)', 'http://10.10.0.1/', 'CouchPotatoGM-WLAN'));
   }
   if(ipHttpsUrl){
-    items.push(qrItem('3. Aktuelle IP (HTTPS)', ipHttpsUrl, 'Sichere Verbindung (Zertifikat kann Warnung zeigen).'));
+    items.push(qrItem('3. Aktuelle IP (HTTPS)', ipHttpsUrl, netLabel));
   } else {
-    items.push(qrItem('3. Aktuelle IP (HTTPS)', 'https://10.10.0.1:8443/', 'Beispiel: HTTPS über IP (aktuelle IP wurde nicht erkannt).'));
+    items.push(qrItem('3. Aktuelle IP (HTTPS)', 'https://10.10.0.1:8443/', 'CouchPotatoGM-WLAN'));
   }
 
   const body = `<div class="qr-list">${items.join('')}</div>`;
