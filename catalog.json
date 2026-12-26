@@ -63,6 +63,14 @@
       "version": "0.7.3",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/unboxing/main/unboxing-app.zip",
       "icon": "📦"
+    },
+    {
+      "id": "huettenzauber",
+      "name": "Hüttenzauber",
+      "description": "Drei kleine Adventures mit klickbaren Szenen, Kombi-Rätseln und Zufallsvarianten.",
+      "version": "0.5.0",
+      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/huettenzauber/master/huettenzauber-app.zip",
+      "icon": "🏚️"
     }
   ]
 }
