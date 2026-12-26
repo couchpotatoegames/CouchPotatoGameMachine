@@ -1,1 +1,1 @@
-﻿https://github.com/couchpotatoegames/CouchPotatoGameMachine/releases/latest/download/couchpotato-platform.zip
+https://github.com/couchpotatoegames/CouchPotatoGameMachine/releases/download/v0.1.25/couchpotato-platform.zip
