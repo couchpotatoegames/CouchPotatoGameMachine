@@ -52,8 +52,8 @@
       "id": "klassiker",
       "name": "Klassiker",
       "description": "Klassische Brettspiele: Dame, Mühle und Halma. Lokal, vs Computer oder per Spieltisch-Sync.",
-      "version": "0.7.7",
-      "download_url": "https://github.com/couchpotatoegames/klassiker/releases/latest/download/klassiker-app.zip",
+      "version": "0.7.8",
+      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/klassiker/main/klassiker-app.zip",
       "icon": "🎲"
     },
     {
