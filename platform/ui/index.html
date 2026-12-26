@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="de">
 <head>
   <meta charset="utf-8">
@@ -18,10 +18,12 @@
     .qr-corner{position:absolute;right:6px;top:6px;width:44px;height:44px;border-radius:14px;border:0;background:#ff8a3d;color:#fff;display:none;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 6px 16px rgba(255,138,61,.28);z-index:5;cursor:pointer;padding:0}
     .qr-corner:hover{transform:translateY(-1px);filter:brightness(.98)}
     .qr-corner svg{display:block}
-    .qr-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0}
-    .qr-box{background:#fff;border:1px solid #ecdccc;border-radius:12px;padding:10px;line-height:0}
-    .qr-box svg{display:block;width:min(240px,70vw);height:auto}
-    .qr-url{font-size:.9rem;color:#5f554b;word-break:break-all;text-align:center}
+    .qr-list{display:flex;flex-direction:column;gap:14px;padding:4px 0}
+    .qr-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border:1px solid #ecdccc;border-radius:12px;background:#fffaf6}
+    .qr-label{font-size:.92rem;font-weight:700;color:#6a4a2a;text-align:center}
+    .qr-box{background:#fff;border:1px solid #ecdccc;border-radius:10px;padding:8px;line-height:0}
+    .qr-box svg{display:block;width:min(200px,60vw);height:auto}
+    .qr-url{font-size:.82rem;color:#5f554b;word-break:break-all;text-align:center}
     .status-sign-wrap{display:inline-block;margin:10px auto 0;position:relative;transform:rotate(-2deg);transform-origin:top center}
     .status-sign-wrap::before,.status-sign-wrap::after{content:"";position:absolute;top:-12px;width:2px;height:12px;background:#b8a89a;border-radius:2px}
     .status-sign-wrap::before{left:24%}
@@ -381,6 +383,7 @@ let platformInfo = {version:'…', update_url:''};
 let appsCache = [];
 let homeNetwork = true; // im Zweifel erlauben; echter Status kommt vom Server
 let currentConsoleUrl = '';
+let currentIp = '';
 const demoApps = [
   {id:'wuerfel', name:'Würfel', icon:'🎲', url:'#'},
   {id:'snake',   name:'Würmchen', icon:'🪱', url:'#'},
@@ -416,9 +419,17 @@ async function loadPlatform(){
   }
 }
 
-function pickConsoleUrl(st){
+function pickIp(st){
   const ips = (st && st.ips) || {};
-  const ip = ips.wlan0 || ips.eth0 || '';
+  const ip = ips.wlan0 || ips.eth0 || ips.usb0 || ips.wlan1 || '';
+  if(ip) return ip;
+  const host = String(location.hostname || '').trim();
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return host;
+  return '';
+}
+
+function pickConsoleUrl(st){
+  const ip = pickIp(st);
   if(ip) return 'https://' + ip + ':8443/';
   // Fallback: aktuelle Adresse verwenden
   if(location.protocol.startsWith('http') && location.host) return location.origin + '/';
@@ -428,8 +439,7 @@ function pickConsoleUrl(st){
 function updateQrCorner(){
   const btn = $('qrCornerBtn');
   if(!btn) return;
-  const show = !!homeNetwork && !!currentConsoleUrl;
-  btn.style.display = show ? 'inline-flex' : 'none';
+  btn.style.display = 'inline-flex';
 }
 
 async function loadNetwork(){
@@ -441,6 +451,7 @@ async function loadNetwork(){
     // Heimnetz wenn STA verbunden. Wenn kein WLAN-Subsystem (Fehler/leer) nicht blockieren.
     if(!data || data.error || !mode){
       homeNetwork = true;
+      currentIp = pickIp(st);
       currentConsoleUrl = pickConsoleUrl(st);
       $('netBanner').style.display = 'none';
       updateOnlineSign();
@@ -448,6 +459,7 @@ async function loadNetwork(){
       return;
     }
     homeNetwork = (mode === 'sta' && ['connected','active','online'].includes(state));
+    currentIp = pickIp(st);
     currentConsoleUrl = pickConsoleUrl(st);
     updateOnlineSign();
     updateQrCorner();
@@ -463,6 +475,8 @@ async function loadNetwork(){
   }catch(e){
     // Dev/ohne WLAN: nicht blockieren
     homeNetwork = true;
+    const host = String(location.hostname || '').trim();
+    currentIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ? host : '';
     currentConsoleUrl = (location.protocol.startsWith('http') && location.host) ? (location.origin + '/') : '';
     updateOnlineSign();
     updateQrCorner();
@@ -1125,16 +1139,40 @@ function renderQrSvg(text){
   return parts.join('');
 }
 
-function showQrCode(){
-  if(!currentConsoleUrl) return;
-  const url = currentConsoleUrl;
-  const body = `
-    <div class="qr-wrap">
-      <div class="qr-box">${renderQrSvg(url)}</div>
-      <div class="qr-url"><code>${esc(url)}</code></div>
+function qrItem(label, url, note){
+  const safeUrl = String(url || '');
+  const noteHtml = note ? `<div class="qr-url" style="opacity:.85">${esc(note)}</div>` : '';
+  return `
+    <div class="qr-item">
+      <div class="qr-label">${esc(label)}</div>
+      <div class="qr-box">${renderQrSvg(safeUrl)}</div>
+      <div class="qr-url"><code>${esc(safeUrl)}</code></div>
+      ${noteHtml}
     </div>`;
+}
+
+function showQrCode(){
+  const ip = currentIp || (/^\d{1,3}(\.\d{1,3}){3}$/.test(String(location.hostname||'')) ? String(location.hostname) : '');
+  const localUrl = 'http://couchpotato.local/';
+  const ipHttpUrl = ip ? `http://${ip}/` : '';
+  const ipHttpsUrl = ip ? `https://${ip}:8443/` : '';
+
+  const items = [];
+  items.push(qrItem('1. Name (mDNS)', localUrl, 'Funktioniert im Heimnetz, wenn der Gerätename aufgelöst wird.'));
+  if(ipHttpUrl){
+    items.push(qrItem('2. Aktuelle IP (HTTP)', ipHttpUrl, ip === '10.10.0.1' ? 'CouchPotato-WLAN (Hotspot-IP 10.10.0.1).' : 'Direkte IP-Adresse im aktuellen Netzwerk.'));
+  } else {
+    items.push(qrItem('2. Aktuelle IP (HTTP)', 'http://10.10.0.1/', 'Beispiel: Hotspot-IP (aktuelle IP wurde nicht erkannt).'));
+  }
+  if(ipHttpsUrl){
+    items.push(qrItem('3. Aktuelle IP (HTTPS)', ipHttpsUrl, 'Sichere Verbindung (Zertifikat kann Warnung zeigen).'));
+  } else {
+    items.push(qrItem('3. Aktuelle IP (HTTPS)', 'https://10.10.0.1:8443/', 'Beispiel: HTTPS über IP (aktuelle IP wurde nicht erkannt).'));
+  }
+
+  const body = `<div class="qr-list">${items.join('')}</div>`;
   const actions = `<button type="button" class="action secondary" data-close="1" id="sheetCloseBtn">Schließen</button>`;
-  openSheet('QR-Code', 'Konsole auf dem Handy öffnen', body, actions);
+  openSheet('QR-Codes', 'Konsole auf dem Handy öffnen', body, actions);
   const close = $('sheetCloseBtn');
   if(close) close.addEventListener('click', closeSheet);
 }
