@@ -60,7 +60,7 @@
       "id": "unboxing",
       "name": "Unboxing",
       "description": "Pakete öffnen und Möbel/Maschinen zusammenbauen – mit den richtigen Werkzeugen und in der richtigen Reihenfolge.",
-      "version": "0.7.43",
+      "version": "0.7.44",
       "download_url": "https://raw.githubusercontent.com/couchpotatoegames/unboxing/main/unboxing-app.zip",
       "icon": "📦"
     },
