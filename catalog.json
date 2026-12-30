@@ -76,8 +76,8 @@
       "id": "flipper",
       "name": "Arcade Hall",
       "description": "Arcade-Halle mit Flipper, Backyard Attack und Last Potato.",
-      "version": "0.6.8",
-      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/flipper/9eb7c82001f084b42f82d7a4c019466e61e10add/dist/flipper-app.zip",
+      "version": "0.6.9",
+      "download_url": "https://raw.githubusercontent.com/couchpotatoegames/flipper/54d48cb6004b1170d570d17327d61112427aa0da/dist/flipper-app.zip",
       "icon": "🕹️"
     }
   ]
